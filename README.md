@@ -1,39 +1,76 @@
-# Bootloom
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/bootloom-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/bootloom-logo-light.svg">
+    <img src="docs/brand/bootloom-logo-light.svg" alt="Bootloom" width="240">
+  </picture>
+</h1>
 
-Design a **GRUB 2**, **rEFInd** or **Limine** boot menu on Linux. Try a wallpaper, adjust the type and see how the menu looks at your display resolution. Studio runs locally in your browser. You can preview, save and share a design without changing your boot files.
+<p align="center">
+  <strong>Design your Linux boot menu for GRUB 2, rEFInd or Limine.</strong><br>
+  Preview, save and share themes in your browser without changing your boot files.
+</p>
 
-[Quick start](#quick-start) · [Bootloader support](#bootloader-support) · [Installation](#install-a-saved-design) · [Theme guide](docs/THEME_CREATION_GUIDE.md) · [CLI](docs/CLI.md) · [Support](#support)
+<p align="center">
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-202020?logo=linux&amp;logoColor=FFCE54">
+  <img alt="Python 3.9 or newer" src="https://img.shields.io/badge/Python-3.9%2B-C4FF45?labelColor=202020&amp;logo=python&amp;logoColor=75BFFF">
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-202020?logo=html5&amp;logoColor=FF815B">
+  <img alt="CSS" src="https://img.shields.io/badge/CSS-202020?logo=css&amp;logoColor=C9A6FF">
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-202020?logo=javascript&amp;logoColor=F7DF1E">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#design-options">Designs</a> ·
+  <a href="#bootloader-support">Bootloaders</a> ·
+  <a href="#install-a-saved-design">Installation</a> ·
+  <a href="docs/THEME_CREATION_GUIDE.md">Theme guide</a> ·
+  <a href="docs/CLI.md">CLI</a> ·
+  <a href="#support">Support</a>
+</p>
 
 ## Quick start
 
-You’ll need Linux, Python 3.9 or newer and a writable copy of this project. GRUB rendering also needs `grub-mkfont` or `grub2-mkfont` from your distribution’s GRUB tools. Bootloom uses only the Python standard library.
+Bootloom runs on **Linux with Python 3.9+** and uses only the Python standard library. For GRUB previews, install `grub-mkfont` or `grub2-mkfont` from your distribution’s GRUB tools.
 
-From the project directory, start Studio as your normal user. Leave `install.sh` for later. It runs the command that installs a theme on your bootloader.
+Start Studio as your normal user from a writable copy of the project.
 
 ```sh
 ./bootloom studio --port 8080 --no-open
 ```
 
-Open **[127.0.0.1:8080](http://127.0.0.1:8080/)**. Studio listens only on this computer. Press Ctrl+C in the terminal to stop it.
+Open **[127.0.0.1:8080](http://127.0.0.1:8080/)**. Studio listens only on this computer. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop it.
 
-1. In **Designer → Wallpaper**, drop in your own PNG, JPEG or WebP image, choose a built-in design or keep the charcoal background.
-2. Open **Look** to adjust colors and transparency. On GRUB, try **Starter packs → Framed → Last Express** and choose **Icons → Text only** for a menu without OS logos. rEFInd always displays icons.
-3. Choose **Save**. Studio writes `theme.conf` and opens **Review**. You can keep editing, [export the theme](#share-a-theme) or [install the saved design](#install-a-saved-design).
+1. **Pick a background.** In **Designer → Wallpaper**, drop in a PNG, JPEG or WebP image, choose a built-in wallpaper or keep the charcoal background.
+2. **Style the menu.** Open **Look** to adjust colors and transparency. For a GRUB departure board, try **Starter packs → Framed → Last Express**.
+3. **Save and review.** Studio writes `theme.conf` and opens **Review**. Keep editing, [export the theme](#share-a-theme) or [install the saved design](#install-a-saved-design).
 
-**Save to Themes** keeps a copy in your local library. **Apply theme** loads that appearance into Designer and keeps your boot preferences. Choose **Save** to make it your current configuration. Only a separate terminal command changes the boot menu.
+> [!NOTE]
+> **Save to Themes** keeps a copy in your library. **Apply theme** loads its appearance into Designer and keeps your boot preferences. Choose **Save** to update your local configuration. Installing a theme requires a separate terminal command.
 
-Prefer the terminal? Render a preview directly from a preset.
+<details>
+<summary><strong>Prefer the terminal?</strong> Render a preview from a preset</summary>
 
 ```sh
 ./bootloom preview --bootloader grub --preset last-express --set icon_style=none --set resolution=720p --out preview.png
 ```
 
+</details>
+
 ## Design options
 
-The [27 built-in wallpapers](artwork/README.md) work offline. Bootloom scales the 1672 × 941 originals to your display, including 4K output. The optional wallpaper and icon browsers contact external repositories when you use them.
+<p align="center">
+  <a href="artwork/after-hours.png"><img src="artwork/thumbs/after-hours.png" width="32%" alt="After Hours — a neon laundromat on a rainy street"></a>
+  <a href="artwork/solar-loom.png"><img src="artwork/thumbs/solar-loom.png" width="32%" alt="Solar Loom — a striped amber sunset"></a>
+  <a href="artwork/fiber-optic.png"><img src="artwork/thumbs/fiber-optic.png" width="32%" alt="Fiber Optic — a black cat chasing a spark on a rooftop"></a>
+  <br>
+  <sub>After Hours · Solar Loom · Fiber Optic &nbsp; / &nbsp; <a href="artwork/README.md">Explore the wallpaper collection</a></sub>
+</p>
+
+All **27 wallpapers** work offline. Bootloom scales the 1672 × 941 originals to your display, including 4K output. The optional wallpaper and icon browsers contact external repositories when you use them.
 
 - Choose from [14 starter packs](docs/THEME_CREATION_GUIDE.md#starter-packs) and 16 layouts for GRUB.
-- Combine [18 font families](fonts/README.md) with [27 OS icon packs](iconpacks/README.md).
+- Combine [18 font families](fonts/README.md) with [27 OS icon packs](iconpacks/README.md). GRUB also offers **Icons → Text only**. rEFInd always displays icons.
 - Use **Look** to adjust the transparency of the GRUB panel, rEFInd selection tile or Limine terminal. The preview shows when text contrast limits the effect.
 - Adjust the frame, selection and countdown independently. The live entries come from your bootloader.
 
@@ -51,14 +88,19 @@ Check the [Secure Boot guide](docs/BOOTLOADERS.md#secure-boot) before installati
 
 ## Install a saved design
 
-**Back up your boot files and prepare working recovery media first.** In **Review → View terminal steps**, check the detected loader and configuration. Open a second terminal in the project directory. For the default `theme.conf`, start with these checks.
+> [!IMPORTANT]
+> Back up your boot files and prepare working recovery media first. The `install.sh` script installs a theme on your bootloader. You can use Studio without running it.
+
+In **Review → View terminal steps**, check the detected loader and configuration. Open a second terminal in the project directory. For the default `theme.conf`, start with these checks.
 
 ```sh
 ./bootloom detect
 ./bootloom install --dry-run
 ```
 
-Stop if the loader, partition or target paths are unclear. If the plan matches your system, run the installation command shown in **Review**, then `./bootloom doctor`. Resolve any failures **before rebooting**. See [installation requirements](docs/BOOTLOADERS.md#before-you-install), [updates and removal](docs/BOOTLOADERS.md#boot-settings) and [recovery after an interruption](docs/BOOTLOADERS.md#interrupted-changes).
+Stop if the loader, partition or target paths are unclear. If the plan matches your system, run the installation command shown in **Review**, then `./bootloom doctor`. Resolve any failures **before rebooting**.
+
+[Installation requirements](docs/BOOTLOADERS.md#before-you-install) · [Updates and removal](docs/BOOTLOADERS.md#boot-settings) · [Recovery after an interruption](docs/BOOTLOADERS.md#interrupted-changes)
 
 ## Share a theme
 
@@ -83,6 +125,12 @@ Linux® is the registered trademark of Linus Torvalds in the U.S. and other coun
 
 ## Support
 
-If Bootloom helped you make a boot menu you enjoy, you can support development on Ko-fi.
+<p align="center">
+  If you enjoy using Bootloom, you can support its development.
+</p>
 
-[Support Bootloom on Ko-fi](https://ko-fi.com/V7P52AGEOO)
+<p align="center">
+  <a href="https://ko-fi.com/V7P52AGEOO"><img src="https://ko-fi.com/img/githubbutton_sm.svg" height="34" alt="Support Bootloom on Ko-fi"></a>
+  &nbsp;
+  <a href="https://github.com/sponsors/r4gnir"><img src="https://img.shields.io/badge/Sponsor_on_GitHub-24292F?style=for-the-badge&amp;logo=githubsponsors&amp;logoColor=FF80B5" height="34" alt="Sponsor r4gnir on GitHub"></a>
+</p>
