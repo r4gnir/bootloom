@@ -1,0 +1,11 @@
+Graphite | Bootloom configuration key refind-minimal
+Bootloom contributors | MIT
+Font Logos by Lukas-W and contributors | Unlicense
+Source: https://github.com/Lukas-W/font-logos/tree/d3bf5d299e54595db1b19681a0cc57ab10454857/vectors
+Bootloom drew the style and additional symbols, rendered the selected
+vectors and generated the PNGs on 20 December 2026.
+Editable inputs are in ../sources/font-logos/ and ../sources/bootloom/.
+See ../sources/bootloom/rebuild.py for the exact mappings and rendering
+steps, ../sources/bootloom/slots.tsv for filenames and ../sources/FILES.tsv
+for upstream revisions. Logos identify systems. Trademark rights remain
+with the respective owners.

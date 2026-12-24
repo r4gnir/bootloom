@@ -1,0 +1,1 @@
+Hack | https://github.com/source-foundry/Hack (build/ttf, LICENSE.md) | MIT License + Bitstream Vera Fonts License (MIT AND Bitstream-Vera)

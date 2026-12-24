@@ -1,0 +1,82 @@
+# Bootloader compatibility and recovery
+
+A preview can target any supported backend. Installation requires evidence of the active bootloader and an unambiguous configuration on the current computer. An unidentified system can still display a GRUB preview.
+
+## Tested configurations
+
+The following x86-64 UEFI configurations completed installation, a themed boot, a kernel update, a restart, an injected rollback and a boot after removal in disposable QEMU/KVM guests. These runs used Secure Boot off. They describe the tested combinations, without implying certification by the projects listed.
+
+| System | Bootloader | What the backend changes |
+|---|---|---|
+| Debian 13 and Ubuntu 24.04 | GRUB 2.12 | Theme, managed settings and regenerated menu |
+| Fedora 44 | GRUB 2.12 | GRUB theme with Boot Loader Specification entries |
+| Arch Linux | GRUB 2.16 | GRUB theme with a Btrfs root |
+| Arch Linux | rEFInd 0.14.2-3 | Banner, OS and tool icons, selection border and labels |
+| Arch Linux | Limine 12.12.0-1 | Background, text menu, terminal colors and markers |
+
+Two **preview** features are in beta. rEFInd chooses the label colors at boot. Limine positions its own menu entries. Both can differ from Studio's simulation.
+
+The rEFInd and Limine guests used separate kernel and initramfs copies on the EFI System Partition (ESP). Their maintenance procedure synchronized those copies. Bootloom does not install kernel synchronization hooks. Check how your distribution handles updates before changing its configuration.
+
+In separate two-disk tests, each themed Arch loader started Debian 13 from the second virtual disk. Each also started a minimal Arch recovery target with the normal multi-user target inactive. After removal, the primary system booted with both disks attached. rEFInd remembered the recovery entry, so the tester selected Arch in its restored menu.
+
+These results cover Linux guests. Physical firmware, Windows and BitLocker, distribution rescue media and recovery after power loss need further validation. GRUB paths for SUSE, Void, Gentoo, Alpine and Solus remain unverified. Test in a disposable VM first.
+
+## Before you install
+
+1. Make a backup of your current boot files and prepare recovery media that you know boots. Keep a working fallback entry and a visible timeout.
+2. Save the draft in Studio. This writes the local configuration and opens **Review**. Choose **View terminal steps** for commands specific to your bootloader and configuration file. If those steps are unavailable, resolve the warnings first. For a standard `theme.conf`, start with the following checks in another terminal in the project directory.
+
+```sh
+./bootloom detect
+./bootloom install --dry-run
+```
+
+3. Match the loader, configuration path and EFI partition to the system you actually booted. A protected ESP can make detection incomplete for an ordinary user. Stop if the target is missing, ambiguous or unexpected. Manual selection and an old installation record do not override conflicting evidence.
+4. Check the proposed backup, changes and regeneration commands. Only after checking the plan, use the installation command shown in Studio’s **Review** screen in a terminal with the required system permissions. Keep Studio unprivileged.
+5. Inspect the result with `./bootloom doctor` before rebooting. If validation or restoration fails, follow [Interrupted changes](#interrupted-changes).
+
+For rEFInd or Limine, `--esp` narrows the search to a detected, mounted ESP. For GRUB, Bootloom needs one matching configuration under `/boot/grub` or `/boot/grub2`, the configuration generator and `grub-script-check` or `grub2-script-check`.
+
+## Secure Boot
+
+Bootloom does not enroll keys, sign executables or change firmware policy. Keep your distribution's trusted boot path and recovery media available. An installed theme cannot make an unsigned loader or kernel trusted.
+
+- **GRUB** can restrict external modules under lockdown. Use a signed shim, GRUB and kernel supported by your distribution. A custom font alone is no reason to enroll a key.
+- **rEFInd** needs a trusted EFI executable, any EFI filesystem drivers it uses and a trusted next loader or kernel. Changing the banner and selection images does not sign those components.
+- **Limine** can bind the exact bytes of `limine.conf` to the EFI executable. A managed header can invalidate that checksum. Bootloom cannot renew it. Installation, reapplication and removal are blocked when Secure Boot is active or its state cannot be read. Preview, export and local Save remain available. If your own process pins the configuration, keep using that process for deployment.
+
+### What worked in virtual firmware
+
+The following runs used UEFI Secure Boot in user mode. The Arch tests enrolled the exact guest EFI images in a private OVMF trust store. They do not establish that stock firmware trusts those files.
+
+| Boot path | Result |
+|---|---|
+| Debian, Ubuntu and Fedora with distribution-signed shim, GRUB and kernel | Installed and booted the theme, removed it and booted again. |
+| Arch GRUB loaded directly, without shim | GRUB refused to initialize its shim verifier before the menu appeared. The untouched system failed at the same point. This boot path is unsupported. |
+| Arch rEFInd and EFI stub kernel | Installation, themed boot, removal and restored boot passed. The kernel reported lockdown off. |
+| Arch Limine | Booted with firmware trust alone and separately with a configuration checksum enrolled by the lab. Bootloom refused all three operations, including dry runs, in both cases. |
+
+With Limine's configuration verification active, the kernel and initramfs also need valid file hashes. Limine can skip a wallpaper or font if its hash is missing. The enrolled test used an independently hashed wallpaper, kernel and initramfs. This is a separate deployment procedure outside Bootloom.
+
+See [Ubuntu's signed boot chain](https://documentation.ubuntu.com/security/security-features/platform-protections/secure-boot/), [GRUB security](https://www.gnu.org/software/grub/manual/grub/grub.pdf#page=123), [rEFInd on Arch Linux](https://wiki.archlinux.org/title/REFInd) and [Limine Secure Boot](https://github.com/Limine-Bootloader/Limine/blob/v12.x/USAGE.md#secure-boot).
+
+## Boot settings
+
+- Bootloom normally preserves your existing timeout and default entry. To request the stock values explicitly, use `--set timeout=10` or `--set default_entry=0` on installation. Immediate boot requires separate acknowledgement.
+- Leave `remember_last` disabled on Btrfs, ZFS, F2FS and LVM. Bootloom also checks for inherited saved defaults in `/etc/default/grub` before installation and regeneration. If blocked, choose a fixed entry in **Boot settings**. For the first entry, use `--set default_entry=0` explicitly on both the dry run and installation. A fixed selection disables automatic saving inside Bootloom’s managed block. Removing the theme restores the distribution settings.
+- Before renaming a default entry, choose its stable ID or numeric path. For hide and rename rules, disable `remember_last` and choose an explicit default. Always confirm a working boot entry remains.
+- To change a GRUB design, review `./bootloom install --dry-run` and install the saved theme again. GRUB’s `apply` regenerates the menu using the installed settings. For rEFInd and Limine, use `./bootloom apply --dry-run` to review a saved change.
+- For removal, review `./bootloom uninstall --dry-run` and confirm the backend matches the recorded installation. The corresponding command without `--dry-run` changes boot files. Retain independent backups until the restored system boots successfully.
+- If an older installation predates the `.bootloom-output.json` file, Bootloom cannot verify ownership of the theme directory. Back up the installation and review removal with the original version before upgrading. Never fabricate the missing file.
+
+## Interrupted changes
+
+A power loss or failed rollback can leave a pending recovery record. **Stop before rebooting or attempting another installation.** Preserve the error, the current files and all backup copies.
+
+1. Run `./bootloom doctor`. If the record is protected, have an administrator inspect `/etc/bootloom/recovery.json`. When using recovery media, verify the mounted system, boot partition and ESP first.
+2. For an **active** transaction, compare the recorded paths, original hashes, ownership and permissions with the backups in reverse order. A missing backup can mean no change was made or a restore already succeeded. Keep newer edits. A `.bak-bootloom` copy can predate the latest upgrade.
+3. For a **committed** transaction, verify the intended changes finished before cleanup. Partial restoration could mix two configurations.
+4. Have an administrator reconcile the full record using verified backups. Check any restored GRUB configuration with the matching script validator. Preserve the record and backups until the system and recovery paths have been checked. Seek help privately if the recorded state is unclear.
+
+See [security reporting](../SECURITY.md) for sharing a sanitized reproduction.

@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""bootloom-patch: post-process a generated grub.cfg.
+
+Runs as root, installed to /usr/local/sbin by `bootloom install`. Standard
+library only. Driven by /etc/bootloom/patch.json:
+
+  names         rename menu entries (e.g. "Ubuntu" -> "Ubuntu Desktop")
+  hide          safely omit matching entries (e.g. "Memory test")
+  console       set the boot console text color inside each entry (readable on light wallpapers)
+  unrestricted  add --unrestricted to every menuentry/submenu so a GRUB
+                superuser password protects editing (e) and the console (c)
+                without also blocking normal booting
+
+  bootloom-patch            patch the existing grub.cfg in place
+  bootloom-patch --regen    run grub-mkconfig to a temp file, patch, check, install
+  bootloom-patch --verify   exit 1 if any entry would still ask for a password
+"""
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+CONF = "/etc/bootloom/patch.json"
+WORD = r"""(?:'[^']*'|"(?:[^"\\]|\\.)*"|\\.|[^\s'"\\{])+"""
+ENTRY = re.compile(r"^(?P<ind>\s*)(?P<kw>menuentry|submenu)(?P<sp>\s+)(?P<title>" + WORD + r")(?P<rest>.*)$")
+
+
+def unquote(word):
+    out, i = [], 0
+    while i < len(word):
+        c = word[i]
+        if c == "'":
+            j = word.index("'", i + 1)
+            out.append(word[i + 1:j])
+            i = j + 1
+        elif c == '"':
+            i += 1
+            while word[i] != '"':
+                if word[i] == "\\" and word[i + 1] in '"\\$`':
+                    i += 1
+                out.append(word[i])
+                i += 1
+            i += 1
+        elif c == "\\":
+            out.append(word[i + 1])
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def _bounded(title, key):
+    if title == key:
+        return ""
+    if title.startswith(key) and title[len(key):][:2] in (" (",) or title.startswith(key + ","):
+        return title[len(key):]
+    return None
+
+
+def rename(title, names):
+    for key in sorted(names, key=len, reverse=True):
+        new = names[key]
+        if _bounded(title, new) is not None and new != key:
+            return None
+        rest = _bounded(title, key)
+        if rest is not None:
+            return new + rest
+    return None
+
+
+def _matches_any(title, patterns):
+    for pat in patterns:
+        if _bounded(title, pat) is not None:
+            return True
+    return False
+
+
+def _brace_delta(line):
+    """Count net { minus } outside single/double quotes and comments."""
+    in_sq = in_dq = False
+    i, delta = 0, 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and not in_sq:
+            i += 2
+            continue
+        if c == "'" and not in_dq:
+            in_sq = not in_sq
+        elif c == '"' and not in_sq:
+            in_dq = not in_dq
+        elif not in_sq and not in_dq:
+            if c == "#":
+                break
+            if c == "{":
+                delta += 1
+            elif c == "}":
+                delta -= 1
+        i += 1
+    return delta
+
+
+def console_setting(text):
+    """The `set color_normal=...` line our grub.d script put in grub.cfg, if any."""
+    m = re.search(r"^set color_normal=(\S+)$", text, re.M)
+    return m.group(1) if m else None
+
+
+def _protect_default(lines, hide, default, names):
+    """Preserve the identity of every component of the default menu path."""
+    roots, stack = [], []
+    depth = 0
+    for line in lines:
+        m = ENTRY.match(line)
+        delta = _brace_delta(line)
+        if m:
+            if "{" not in m["rest"] or delta not in (0, 1):
+                raise ValueError("cannot change entries with an ambiguous menu body")
+            if stack and stack[-1][1]["kind"] != "submenu":
+                raise ValueError("ambiguous nested menuentry")
+            words = shlex.split(m["rest"], comments=True)
+            ids = []
+            for i, token in enumerate(words):
+                if token.startswith("--id="):
+                    ids.append(token[5:])
+                elif token in ("--id", "$menuentry_id_option", "${menuentry_id_option}") and i + 1 < len(words):
+                    ids.append(words[i + 1])
+            title = unquote(m["title"])
+            node = dict(kind=m["kw"], title=title, ids=ids, children=[], hidden=_matches_any(title, hide))
+            (stack[-1][1]["children"] if stack else roots).append(node)
+            if delta:
+                stack.append((depth, node))
+        elif re.match(r"^\s*(menuentry|submenu)\b", line):
+            raise ValueError("cannot parse menu structure safely")
+        depth += delta
+        while stack and depth <= stack[-1][0]:
+            stack.pop()
+    if stack or depth:
+        raise ValueError("unbalanced menu structure")
+    parts = str(default).split(">")
+    if default in (None, "", "saved"):
+        raise ValueError("choose an explicit default before hiding or renaming entries")
+    siblings = roots
+    for part in parts:
+        if part.isdigit():
+            i = int(part)
+            if i >= len(siblings) or any(n["hidden"] for n in siblings[:i]):
+                raise ValueError("hide rule would change or invalidate the numeric default")
+            node = siblings[i]
+        else:
+            matches = [n for n in siblings if part == n["title"] or part in n["ids"]]
+            if len(matches) != 1:
+                raise ValueError("cannot determine a unique default entry")
+            node = matches[0]
+            if part not in node["ids"] and rename(part, names) not in (None, part):
+                raise ValueError("renaming would invalidate the default title. Choose a stable entry ID or index first")
+            if any(n is not node and rename(n["title"], names) == part for n in siblings):
+                raise ValueError("renaming would make the default ambiguous")
+        if node["hidden"]:
+            raise ValueError("refusing to hide the configured default entry or its parent")
+        siblings = node["children"]
+    if node["kind"] != "menuentry":
+        raise ValueError("configured default is not a bootable menuentry")
+
+
+def patch_text(text, names, unrestricted, console=None, hide=None, default_entry="0"):
+    """Apply entry hiding, renaming, --unrestricted exemptions, and console colors."""
+    out, changed = [], 0
+    src = text.split("\n")
+    hide = hide or []
+    # Renames cannot move a purely numeric path. Mixed paths (e.g. 1>Linux)
+    # still need the same title, ID and sibling collision checks as hiding.
+    if hide or (names and not all(part.isdigit() for part in str(default_entry).split(">"))):
+        _protect_default(src, hide, default_entry, names)
+    if names or hide:
+        # The distribution may have changed the default since the plan was saved.
+        for line in src:
+            match = re.match(r"^\s*set\s+default=(" + WORD + r")\s*(?:#.*)?$", line)
+            if match:
+                value = unquote(match[1])
+                if value in ("${saved_entry}", "$saved_entry"):
+                    raise ValueError("choose an explicit default before hiding or renaming entries")
+                if value and "$" not in value and (hide or not all(p.isdigit() for p in value.split(">"))):
+                    _protect_default(src, hide, value, names)
+    skip_depth = 0
+    kept_menuentries = 0
+
+    for idx, line in enumerate(src):
+        if skip_depth > 0:
+            skip_depth += _brace_delta(line)
+            if skip_depth <= 0:
+                skip_depth = 0
+            continue
+
+        m = ENTRY.match(line)
+        if m:
+            word, rest = m.group("title"), m.group("rest")
+            try:
+                title = unquote(word)
+            except (ValueError, IndexError):
+                title = None
+            if title is not None and hide and _matches_any(title, hide):
+                changed += 1
+                delta = _brace_delta(line)
+                if delta > 0:
+                    skip_depth = delta
+                out.append(f"{m.group('ind')}# bootloom hidden: {title}")
+                continue
+            if m.group("kw") == "menuentry":
+                kept_menuentries += 1
+            if title is not None and names:
+                new = rename(title, names)
+                if new is not None and "'" not in new:
+                    word = "'" + new + "'"
+            if unrestricted and "--unrestricted" not in rest and "--users" not in rest:
+                rest = " --unrestricted" + rest
+            new_line = m.group("ind") + m.group("kw") + m.group("sp") + word + rest
+            if new_line != line:
+                changed += 1
+            line = new_line
+        out.append(line)
+        if m and console and m.group("kw") == "menuentry" and line.rstrip().endswith("{"):
+            nxt = src[idx + 1] if idx + 1 < len(src) else ""
+            if "set color_normal=" not in nxt:
+                out.append(m.group("ind") + "\tset color_normal=" + console)
+                changed += 1
+
+    if hide and kept_menuentries == 0:
+        raise ValueError("hide rules would remove every bootable menuentry; aborting")
+    return "\n".join(out), changed
+
+
+def unrestricted_gaps(text):
+    gaps = []
+    for n, line in enumerate(text.split("\n"), 1):
+        m = ENTRY.match(line)
+        if m and "--unrestricted" not in m.group("rest") and "--users" not in m.group("rest"):
+            gaps.append(n)
+    return gaps
+
+
+def load_conf(path):
+    with open(path, encoding="utf-8") as f:
+        c = json.load(f)
+    c.setdefault("names", {})
+    c.setdefault("hide", [])
+    c.setdefault("default_entry", "0")
+    c.setdefault("unrestricted", False)
+    return c
+
+
+def find_tool(*names):
+    for n in names:
+        p = shutil.which(n)
+        if p:
+            return p
+    for d in ("/usr/sbin", "/usr/bin", "/sbin", "/bin"):
+        for n in names:
+            if os.path.exists(os.path.join(d, n)):
+                return os.path.join(d, n)
+    return None
+
+
+def install(cfg_path, text):
+    """Write text over cfg_path atomically, keeping its mode and owner."""
+    st = os.stat(cfg_path) if os.path.exists(cfg_path) else None
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(cfg_path), prefix=".grub.cfg.bl.")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if st:
+            os.chown(tmp, st.st_uid, st.st_gid)
+            os.chmod(tmp, st.st_mode & 0o7777)
+        os.replace(tmp, cfg_path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def script_check(text, conf):
+    tool = find_tool("grub-script-check", "grub2-script-check")
+    if not tool:
+        print("bootloom-patch: grub-script-check or grub2-script-check is required", file=sys.stderr)
+        return False
+    with tempfile.NamedTemporaryFile("w", suffix=".cfg", delete=False) as f:
+        f.write(text)
+        name = f.name
+    try:
+        return subprocess.run([tool, name], capture_output=True).returncode == 0
+    finally:
+        os.unlink(name)
+
+
+def main(argv):
+    quiet = "--quiet" in argv
+    conf_path = CONF
+    if "--config" in argv:
+        conf_path = argv[argv.index("--config") + 1]
+    if conf_path == CONF and os.path.lexists(os.path.join(os.path.dirname(CONF), "recovery.json")):
+        print("bootloom-patch: pending installation transaction, run bootloom doctor", file=sys.stderr)
+        return 2
+    try:
+        conf = load_conf(conf_path)
+    except (OSError, ValueError) as e:
+        print(f"bootloom-patch: cannot read {conf_path}: {e}", file=sys.stderr)
+        return 0 if quiet else 2
+    cfg = conf["cfg"]
+    if "--cfg" in argv:
+        cfg = argv[argv.index("--cfg") + 1]
+    if "--regen" in argv:
+        mk = conf.get("mkconfig") or find_tool("grub-mkconfig", "grub2-mkconfig")
+        if not mk:
+            print("bootloom-patch: grub-mkconfig not found", file=sys.stderr)
+            return 2
+        with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(cfg)), prefix=".bootloom-") as stage:
+            tmp = os.path.join(stage, "grub.cfg")
+            res = subprocess.run([mk, "-o", tmp], stderr=None)
+            if res.returncode != 0:
+                return res.returncode
+            with open(tmp, encoding="utf-8") as f:
+                text = f.read()
+            if not text.strip():
+                print("bootloom-patch: empty generated configuration", file=sys.stderr)
+                return 4
+        force = True
+    else:
+        if not os.path.exists(cfg):
+            return 0 if quiet else 2
+        with open(cfg, encoding="utf-8") as f:
+            text = f.read()
+        force = False
+    console = console_setting(text) if conf.get("console") else None
+    try:
+        new, changed = patch_text(
+            text, conf["names"], conf["unrestricted"], console,
+            hide=conf.get("hide"), default_entry=conf.get("default_entry", "0"),
+        )
+    except ValueError as e:
+        print(f"bootloom-patch: {e}", file=sys.stderr)
+        return 5
+    if conf["unrestricted"]:
+        gaps = unrestricted_gaps(new)
+        if gaps:
+            print(f"bootloom-patch: entries on lines {gaps[:5]} would still need a password; not installing",
+                  file=sys.stderr)
+            return 3
+    if not (changed or force or "--verify" in argv):
+        return 0
+    if not script_check(new, conf):
+        print("bootloom-patch: the patched config failed grub-script-check; left unchanged", file=sys.stderr)
+        return 4
+    if "--verify" in argv:
+        return 0
+    install(cfg, new)
+    if not quiet:
+        print(f"bootloom-patch: {changed} entries adjusted in {cfg}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,1 @@
+Noto Sans | https://github.com/notofonts/notofonts.github.io (fonts/NotoSans/full/ttf); license text from https://raw.githubusercontent.com/notofonts/latin-greek-cyrillic/main/OFL.txt | SIL Open Font License 1.1 (OFL-1.1)

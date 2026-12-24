@@ -1,0 +1,8 @@
+Argon Medallions | Upstream: https://github.com/stuarthayhurst/argon-grub-theme | Project license: GPL-3.0
+Icons: https://github.com/stuarthayhurst/argon-grub-theme/tree/672a0dd6189452cf01e8588e2b163a244e980029/assets/icons-colourless/64px
+84 unchanged PNGs.
+Upstream source archive: https://github.com/stuarthayhurst/argon-grub-theme/archive/672a0dd6189452cf01e8588e2b163a244e980029.tar.gz
+Editable icons: assets/svg/icons-colourless/
+Build files: Makefile (generate-icons target)
+Bundled editable sources and rendering files: ../sources/argon/
+See ../sources/FILES.tsv for revisions and ../sources/README.md for filenames.

@@ -1,0 +1,4 @@
+Catppuccin Lavender | Upstream: https://github.com/catppuccin/grub | Project license: MIT
+Icons: https://github.com/catppuccin/grub/tree/0a37ab19f654e77129b409fed371891c01ffd0b9/src/catppuccin-mocha-grub-theme/icons
+73 unchanged PNGs.
+These GRUB assets use the Catppuccin root MIT notice.

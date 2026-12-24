@@ -1,0 +1,1 @@
+DejaVu Sans | Debian/Ubuntu package fonts-dejavu-core 2.37-8 (upstream https://github.com/dejavu-fonts/dejavu-fonts , https://dejavu-fonts.github.io); license text from https://raw.githubusercontent.com/dejavu-fonts/dejavu-fonts/HEAD/LICENSE | Bitstream Vera Fonts License (with public-domain DejaVu changes) (Bitstream-Vera)

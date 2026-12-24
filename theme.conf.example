@@ -1,0 +1,121 @@
+# bootloom configuration. Copy to theme.conf, run `./bootloom init`,
+# or launch `./bootloom studio` to configure visually in your browser.
+# Lines starting with # are comments. Every option has a safe default.
+
+[theme]
+# Optional 1-click starter pack (overridden by any explicit option below):
+# neon-arcade | cut-paper | orbital-dawn | echo-station | last-express | moonlit-vault | blue-setup
+# frosted-nord | cyber-cards | retro-crt | split-tokyo | minimal-kanagawa | macos-dock | everforest-glass
+# preset = frosted-nord
+
+# Layout:
+# box | left | right | bottom | minimal | cards | split | terminal | dock | clean-minimal
+# editorial | rail | dashboard | cinematic | blueprint | showcase
+layout = box
+
+# Menu frame independent of layout and selection
+# none | cabinet | poster | scope | receiver | station | filigree | bios
+frame = none
+
+# Panel material:
+# auto | solid | frosted | glass | shadow | crt | transparent
+panel_style = auto
+
+# Blur radius in pixels (0-40) for frosted/glass panels, and drop shadow size (0-32)
+blur_radius = 18
+panel_shadow = 16
+
+# Colors: auto (from wallpaper), pywal, matugen, or a preset/family:
+# catppuccin, gruvbox, nord, dracula, tokyo-night, rose-pine, kanagawa, everforest, onedark, solarized
+# (Pin dark/light with e.g. catppuccin-mocha, nord-light, kanagawa-wave, everforest-dark, etc.)
+colors = auto
+
+# auto = follow wallpaper brightness (dark picture -> light text, light picture -> dark text)
+mode = auto
+
+# Optional #rrggbb to force the accent color
+accent =
+
+# A bundled font (see: ./bootloom fonts), system:Family Name, or a path to .ttf/.otf
+font = dejavu-sans
+# Optional different font for the title
+title_font =
+# 0.7 .. 1.4
+font_scale = 1.0
+
+# WxH of your GRUB screen, alias (4k, 2k, 1080p, 720p), or auto
+resolution = 1920x1080
+
+# Designer transparency is 100 minus this value. Text contrast can limit transparency.
+min_opacity = 90
+# rEFInd selection tile fill only. Omit for the style default or use 0-100 percent.
+# refind_tile_transparency = 40
+
+# Selection highlight:
+# filled | outline | stripe | underline | pill | glow | bracket | gradient
+# keycap | slash | reticle | phosphor | ticket | relic | cursor
+selection = filled
+
+# Panel corner radius (0-40), border width (0-8 at 1080p), dividers on/off
+panel_radius = 18
+panel_border = 2
+dividers = true
+
+# builtin chooses a bundled logo profile by style. An explicit pack like whitesur
+# or tela-color overrides the profile. Use none to hide GRUB menu icons.
+icon_pack = builtin
+# brand | neon | candy | glass | outline | filled | tinted | mono-badge | none
+icon_style = brand
+
+# Leave empty for no title
+title = Select Operating System
+
+# default | none | any custom text
+footer = default
+
+# Countdown style: auto | bar | circular | pill-text | none
+progress_bar = true
+progress_style = auto
+
+# Single image, or a folder of images (random one chosen each time grub.cfg is generated)
+# Use builtin:solid, a key from ./bootloom wallpapers list (e.g. builtin:skywell)
+# or your own PNG or JPEG path.
+wallpaper = builtin:solid
+
+[boot]
+# Target bootloader: auto (recommended: detects active loader), grub, refind, or limine
+bootloader = auto
+timeout = 10
+# Set true to make GRUB detect Windows and other OSes
+enable_os_prober = false
+# Default boot entry: 0 (first), saved, or an exact OS name/id
+default_entry = 0
+# Remember last booted OS (automatically guarded against Btrfs/ZFS/LVM where grubenv is read-only)
+remember_last = false
+# Flatten "Advanced options" submenus into the top menu (GRUB2 only)
+flatten_submenus = false
+# Suppress recovery mode entries (GRUB2 only)
+hide_recovery = false
+# Limine v8+ entry marker style: default | ascii-badge | cp437 | pixel-glyph
+# limine_icons = default
+# Apply marker identically or per OS: same | per-os
+# limine_scope = same
+# Uniform CP437 hex (0xAF, 0xF0, 0x24, 0x2A, 0x3E, 0x0E, 0x1A, 0x04) or ASCII badge when same
+# limine_symbol =
+
+[security]
+# User name for the optional password lock (`./bootloom password`)
+lock_user = admin
+
+# Rename boot entries: the text before ' (' or ',' is matched, the rest is kept.
+# [names]
+# Ubuntu = Ubuntu Desktop
+# Windows Boot Manager = Windows 11
+
+# Hide noisy boot entries safely (with brace-balanced removal & grub-script-check):
+# [hide]
+# Memory test = true
+
+# Use your own PNG icon (8-512 px) for a menu class.
+# [icons]
+# windows = icons/my-windows.png

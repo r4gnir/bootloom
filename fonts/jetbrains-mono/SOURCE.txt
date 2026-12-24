@@ -1,0 +1,1 @@
+JetBrains Mono | https://github.com/JetBrains/JetBrainsMono (fonts/archives/ttf, OFL.txt) | SIL Open Font License 1.1 (OFL-1.1)

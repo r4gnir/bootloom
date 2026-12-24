@@ -1,0 +1,3 @@
+Catppuccin Frappe | Upstream: https://github.com/catppuccin/refind | Project license: MIT
+Icons: https://github.com/catppuccin/refind/tree/e92ad6f4673e30fbc79e69c9cbe3780fb9a3f05f/assets/frappe/icons
+39 unchanged PNGs.

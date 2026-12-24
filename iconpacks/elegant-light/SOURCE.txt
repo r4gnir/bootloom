@@ -1,0 +1,8 @@
+Elegant Light | Upstream: https://github.com/vinceliuice/Elegant-grub2-themes | Project license: GPL-3.0
+Icons: https://github.com/vinceliuice/Elegant-grub2-themes/tree/f8a8d41c8f306f8bdfae41db1a425cf0a2451477/assets/assets-icons-light/icons-light-4k
+78 unchanged PNGs.
+Upstream source archive: https://github.com/vinceliuice/Elegant-grub2-themes/archive/f8a8d41c8f306f8bdfae41db1a425cf0a2451477.tar.gz
+Editable icons: assets/icons-light.svg
+Build files: assets/render-all.sh and assets/render-assets.sh
+Bundled editable sources and rendering files: ../sources/elegant/
+See ../sources/FILES.tsv for revisions and ../sources/README.md for filenames.

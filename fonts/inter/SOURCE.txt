@@ -1,0 +1,1 @@
+Inter | Debian/Ubuntu package fonts-inter 4.0+ds-1 (static OTFs from upstream https://github.com/rsms/inter 4.0); license text from https://raw.githubusercontent.com/rsms/inter/HEAD/LICENSE.txt | SIL Open Font License 1.1 (OFL-1.1)

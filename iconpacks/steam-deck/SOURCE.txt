@@ -1,0 +1,3 @@
+Steam Minimal | Upstream: https://github.com/LegendaryBibo/Steam-Big-Picture-Grub-Theme | Project license: MIT
+Icons: https://github.com/LegendaryBibo/Steam-Big-Picture-Grub-Theme/tree/9b2c23172dacffd2c0add05318090f61a2286567/icons
+15 unchanged PNGs.

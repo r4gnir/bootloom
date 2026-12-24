@@ -1,0 +1,4 @@
+Cyberpunk Dark | Upstream: https://github.com/ChrisTitusTech/bootloader-themes | Project license: MIT
+Icons: https://github.com/ChrisTitusTech/bootloader-themes/tree/e3d1b5a3fce186000b628aaa12062cb31701842a/themes/Cyberpunk/icons
+91 unchanged PNGs.
+The Cyberpunk icons use the collection's root MIT notice for Chris Titus and Matthias Morin.

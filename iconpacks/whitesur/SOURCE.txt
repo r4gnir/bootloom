@@ -1,0 +1,8 @@
+WhiteSur | Upstream: https://github.com/vinceliuice/grub2-themes | Project license: GPL-3.0
+Icons: https://github.com/vinceliuice/grub2-themes/tree/4c5a77125b93f833edc9bf7b14a899faa8ac79c6/assets/assets-whitesur/icons-4k
+76 unchanged PNGs.
+Upstream source archive: https://github.com/vinceliuice/grub2-themes/archive/4c5a77125b93f833edc9bf7b14a899faa8ac79c6.tar.gz
+Editable icons: assets/logos-whitesur.svg
+Build files: assets/render-all.sh and assets/render-assets.sh
+Bundled editable sources and rendering files: ../sources/tela/
+See ../sources/FILES.tsv for revisions and ../sources/README.md for filenames.

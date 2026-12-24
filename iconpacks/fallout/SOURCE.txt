@@ -1,0 +1,3 @@
+Fallout Terminal | Upstream: https://github.com/shvchk/fallout-grub-theme | Project license: MIT
+Icons: https://github.com/shvchk/fallout-grub-theme/tree/b441e25a6d115614dc00ee6d11355d019a4969bf/icons
+25 unchanged PNGs.

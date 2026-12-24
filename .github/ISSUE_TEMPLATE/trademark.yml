@@ -1,0 +1,54 @@
+name: Trademark concern or removal request
+description: Report an OS name, logo or icon and request a correction, replacement or removal.
+title: "[Trademark] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bootloom uses operating system names and icons to identify boot entries.
+        This report is visible to people who can read the repository. Treat it as public.
+        Please omit personal contact details, legal documents and boot configurations.
+        If you need a private channel, request one below and share only non-sensitive details.
+  - type: input
+    id: mark
+    attributes:
+      label: Mark and owner
+      description: Which name or symbol concerns you, and who owns it?
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your relationship to the mark
+      options:
+        - Rights holder
+        - Authorized representative
+        - Community member
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Where did you see it?
+      description: Include the version, icon pack, filename or theme name if known. A public link is helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: concern
+    attributes:
+      label: Concern and requested action
+      description: Explain what should change. You can request a correction, replacement or removal.
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Public reference
+      description: Optional link to the owner's guidelines or another public source.
+  - type: checkboxes
+    id: follow-up
+    attributes:
+      label: Private follow-up
+      description: Keep confidential information out of this issue and its comments.
+      options:
+        - label: Please arrange a private channel for verification.

@@ -1,0 +1,12 @@
+Papirus Select | Bootloom configuration key papirus
+Papirus Development Team and contributors | GNU GPL v3
+Source: https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/tree/e37bfc3183379430e26bf46769c7e8cd715a8c10/Papirus/64x64/apps
+Bootloom rasterized the original SVGs at 128x128 on 20 December 2026.
+Editable inputs are in ../sources/papirus/. The renderer uses complementary
+Bootloom symbols and Font Logos for entries without a matching Papirus SVG.
+Keep the GPL text with this collection. See ../sources/bootloom/LICENSE
+and ../sources/font-logos/LICENSE for the additional inputs.
+See ../sources/bootloom/rebuild.py for the exact mappings and rendering
+steps, ../sources/bootloom/slots.tsv for filenames and ../sources/FILES.tsv
+for upstream revisions. Logos identify systems. Trademark rights remain
+with the respective owners.

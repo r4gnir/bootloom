@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bootloom Studio</title>
+<link rel="icon" href="data:,">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem("bootloom_studio_theme");
+      var theme = (saved === "light" || saved === "dark") ? saved : "dark";
+      document.documentElement.setAttribute("data-theme", theme);
+    } catch (e) {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  })();
+</script>
+<style>/*studio.css*/</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button type="button" class="brand-btn" id="brandBtn" title="Bootloom home" aria-label="Bootloom home">
+      <svg class="brand-mark" width="38.9" height="32" viewBox="281.56 7.27 393.91 323.89" aria-hidden="true">
+        <path d="M 525.00 209.80 C 502.72 210.38 488.41 186.12 477.18 170.00 C 462.83 150.70 450.08 131.09 431.00 115.94 C 423.10 110.38 415.05 106.18 406.00 102.84 C 399.73 100.99 393.53 99.69 387.00 99.18 C 380.02 98.77 372.88 98.82 366.00 100.19 C 357.24 101.49 345.57 104.44 338.50 110.00 L 338.03 153.00 L 338.17 174.00 L 339.00 174.41 C 348.88 157.21 366.03 147.01 386.00 149.75 C 391.06 151.17 395.50 152.94 400.00 155.67 C 413.35 165.88 422.97 179.36 432.60 193.00 C 445.00 209.95 457.00 227.40 472.24 242.00 C 480.90 250.26 489.82 257.78 501.00 262.35 C 508.33 264.65 515.30 265.77 523.00 265.49 C 527.35 264.94 531.92 263.70 536.00 263.92 C 542.71 286.67 553.37 308.85 574.00 322.09 C 580.68 325.95 587.55 328.30 595.00 330.17 C 620.47 333.36 642.57 323.60 660.00 305.25 C 665.51 299.50 672.66 292.39 675.48 285.00 L 652.00 264.09 C 648.48 260.96 644.24 256.10 640.00 254.80 C 631.86 264.15 624.95 275.34 613.00 280.21 L 606.00 281.03 C 588.15 277.68 582.55 254.04 578.82 239.00 C 570.27 195.29 570.61 151.94 577.48 108.00 C 580.09 94.70 583.21 80.45 590.00 68.59 C 593.39 62.87 597.21 57.92 604.00 56.53 C 619.84 57.38 617.91 79.54 616.00 90.52 L 614.47 98.00 C 610.55 110.80 606.02 123.40 599.21 135.00 L 580.39 163.00 C 579.99 177.11 580.24 192.00 582.16 206.00 L 585.00 227.55 C 589.48 225.50 593.42 220.66 597.00 217.02 C 605.25 208.95 612.80 200.25 619.71 191.00 C 645.22 157.63 664.97 117.81 664.65 75.00 C 664.11 53.05 657.09 32.17 640.00 17.80 C 634.31 13.87 628.60 11.04 622.00 8.94 C 614.94 7.43 608.21 7.22 601.00 7.48 C 558.75 11.43 539.26 55.38 532.24 92.00 L 529.22 109.00 L 526.36 132.00 L 524.51 164.00 L 524.79 194.00 C 525.08 199.24 525.97 204.89 525.00 209.80 Z M 282.00 17.77 L 281.59 104.00 L 281.59 186.00 C 281.58 205.13 281.46 223.99 283.71 243.00 C 287.67 259.76 292.61 275.14 301.56 290.00 C 308.23 299.94 317.15 309.30 327.00 316.13 C 337.42 322.50 348.16 326.55 360.00 329.32 C 372.92 331.33 385.10 331.40 398.00 329.16 C 411.21 325.62 422.89 320.35 434.00 312.31 C 451.81 297.14 465.52 276.07 470.47 253.00 L 459.00 240.84 L 441.61 220.00 L 426.00 199.97 L 427.24 220.00 C 426.89 233.99 423.46 246.93 416.44 259.00 C 412.67 264.56 408.27 268.96 403.00 273.11 C 398.61 276.14 394.12 278.51 389.00 280.02 C 382.46 281.22 376.59 281.30 370.00 280.41 C 351.62 275.47 340.33 262.33 333.59 245.00 C 327.02 223.48 329.23 200.26 329.22 178.00 L 328.95 18.00 C 322.65 16.76 315.55 17.44 309.00 17.44 L 282.00 17.77 Z" fill="currentColor" fill-rule="evenodd"/>
+      </svg>
+      <svg class="brand-wordmark" width="138.1" height="24" viewBox="7.28 362.94 967.52 168.14" aria-hidden="true">
+        <path d="M 8.00 363.12 C 6.41 369.82 7.31 377.90 7.31 385.00 L 7.32 425.00 L 7.32 493.00 C 7.32 504.38 5.96 516.86 7.79 528.00 L 36.69 528.00 C 37.69 524.83 37.10 521.17 38.00 517.92 L 47.00 524.31 C 53.26 527.72 59.93 529.80 67.00 530.70 C 74.40 531.41 81.85 530.88 89.00 528.77 C 97.16 526.26 104.25 522.46 110.82 517.00 C 136.12 494.47 137.43 453.64 118.20 427.00 C 111.87 419.29 104.08 413.54 95.00 409.51 C 87.13 406.36 78.43 405.45 70.00 405.76 C 63.38 406.41 57.13 407.28 51.00 409.95 L 39.03 418.00 L 38.76 404.00 L 38.74 378.00 C 38.76 373.06 39.22 367.68 38.00 363.15 L 8.00 363.12 Z M 466.00 363.30 L 465.56 441.00 L 465.96 528.00 L 497.00 527.92 L 497.47 439.00 L 497.48 390.00 C 497.49 381.35 498.50 371.70 497.00 363.32 L 466.00 363.30 Z M 396.51 379.00 C 392.82 388.29 398.26 400.53 387.00 406.33 L 376.23 409.00 L 376.00 436.07 C 381.09 438.68 388.50 436.49 394.00 437.95 L 394.12 480.00 C 394.10 492.64 394.39 505.34 401.97 516.00 C 406.33 521.27 411.83 524.52 418.00 527.28 C 422.68 528.71 427.28 529.52 432.15 530.00 C 438.98 530.48 445.66 529.55 452.25 528.00 C 454.04 519.58 453.43 508.64 452.50 500.00 C 444.93 499.28 437.98 501.17 431.00 496.57 C 425.90 491.43 426.57 484.80 426.58 478.00 L 427.00 437.45 L 452.00 436.97 C 454.08 428.61 452.95 417.81 452.62 409.00 C 444.67 406.66 435.21 409.53 427.00 407.79 C 425.63 398.43 427.69 388.30 426.03 379.00 L 396.51 379.00 Z M 197.00 405.93 C 186.53 406.89 177.17 409.59 168.00 414.74 C 159.77 420.26 153.22 426.66 147.84 435.00 C 131.48 464.21 138.87 500.71 166.00 520.31 C 184.90 532.33 208.34 534.40 229.00 525.48 C 238.20 521.10 245.63 512.05 256.00 510.94 C 265.61 511.41 271.89 519.04 280.00 523.33 C 291.06 528.88 302.62 531.36 315.00 530.99 C 329.55 529.64 342.80 524.81 354.00 515.30 C 376.75 494.00 380.54 459.30 364.20 433.00 C 359.37 426.18 353.86 420.66 347.00 415.86 C 328.85 404.36 304.91 402.46 285.00 410.63 C 275.93 415.04 267.33 425.05 257.00 425.58 C 246.92 424.99 239.50 416.55 231.00 411.81 C 220.44 406.65 208.66 405.16 197.00 405.93 Z M 567.00 405.90 C 553.73 407.27 542.90 411.00 532.00 418.71 C 507.27 439.06 501.60 474.40 517.88 502.00 C 523.01 509.70 529.42 515.92 537.00 521.19 C 555.59 532.54 579.04 534.25 599.00 525.39 C 608.37 520.91 616.24 511.35 627.00 510.98 C 636.13 511.94 642.20 519.02 650.00 523.22 C 660.74 528.59 671.97 531.12 684.00 530.99 C 697.96 530.21 710.82 525.67 722.00 517.26 C 729.84 510.49 735.91 502.47 740.13 493.00 C 750.29 465.81 743.17 435.57 720.00 417.67 C 701.39 405.11 677.07 401.75 656.00 410.50 C 646.25 415.09 637.12 425.47 626.00 425.56 C 616.44 424.36 609.20 416.56 601.00 411.95 C 590.42 406.88 578.69 405.00 567.00 405.90 Z M 787.00 418.50 C 785.92 415.45 785.98 412.32 785.80 409.00 C 780.96 407.73 775.22 408.22 770.00 408.24 C 765.47 408.27 760.52 407.89 756.38 409.00 L 756.76 528.00 L 787.45 528.00 C 789.65 522.12 788.22 513.41 788.21 507.00 L 788.21 463.00 C 788.23 452.23 789.36 441.98 800.00 436.81 L 806.00 435.62 L 815.00 436.57 C 826.37 441.49 826.33 453.20 826.39 464.00 L 826.87 528.00 L 857.29 528.00 C 859.55 522.14 858.11 513.41 858.12 507.00 L 858.13 462.00 C 858.24 451.71 859.81 441.51 870.00 436.72 L 878.00 435.61 L 885.00 436.63 C 895.53 441.48 896.41 451.55 896.46 462.00 L 896.50 504.00 C 896.49 511.78 895.68 520.29 897.00 527.84 L 910.00 528.35 L 927.16 528.00 C 928.17 522.89 927.76 517.32 927.76 512.00 L 927.75 485.00 L 927.82 457.00 C 927.80 440.76 926.78 426.45 914.00 414.99 C 910.80 412.51 907.66 410.50 904.00 408.76 C 899.41 407.06 894.86 406.31 890.00 405.80 C 883.54 405.46 877.27 406.16 871.00 407.69 C 862.84 410.60 857.79 416.04 851.00 420.98 L 841.00 411.78 C 829.30 404.70 813.71 403.73 801.00 408.70 C 795.38 411.22 791.77 415.12 787.00 418.50 Z M 63.22 436.00 C 70.22 435.09 76.58 435.88 83.00 438.81 C 103.72 451.16 104.28 482.26 85.00 496.18 C 81.74 498.06 78.57 499.15 74.91 500.00 C 69.76 500.79 65.05 500.51 60.00 499.28 C 51.51 496.32 45.69 491.00 41.65 483.00 C 34.04 464.14 42.24 440.34 63.22 436.00 Z M 196.88 436.00 C 201.71 435.29 206.24 435.75 211.00 436.67 C 217.94 439.32 222.87 442.95 227.22 449.00 C 238.54 468.08 231.41 494.80 208.43 500.00 C 203.88 500.76 199.48 500.65 195.00 499.59 C 169.27 492.32 164.28 456.78 185.00 440.85 C 188.75 438.45 192.51 436.88 196.88 436.00 Z M 305.50 436.00 C 311.57 435.21 317.24 435.79 323.00 437.82 C 344.79 448.14 347.21 478.46 330.00 494.20 C 325.90 497.14 321.93 498.95 317.00 500.08 C 309.97 500.99 303.40 500.38 297.00 497.22 C 290.06 493.01 285.72 487.43 282.62 480.00 C 277.12 461.55 285.34 440.14 305.50 436.00 Z M 566.97 436.00 C 571.80 435.36 576.26 435.83 581.00 436.80 C 604.98 445.79 609.31 477.30 591.00 494.23 C 586.91 497.16 582.92 498.92 578.00 500.01 C 572.79 500.79 568.11 500.42 563.00 499.23 C 557.90 497.36 553.64 494.94 549.85 491.00 C 534.67 472.13 541.40 440.73 566.97 436.00 Z M 676.04 436.00 C 683.61 435.19 690.26 436.02 697.00 439.60 C 716.17 452.54 716.70 480.99 699.00 495.40 C 695.13 497.75 691.44 499.25 687.00 500.21 C 677.99 501.09 670.42 499.53 663.00 494.32 C 643.49 477.10 648.87 441.48 676.04 436.00 Z" fill="currentColor" fill-rule="evenodd"/>
+        <rect x="940.61" y="494.29" width="34.19" height="33.94" rx="2" fill="var(--accent)" stroke="var(--accent-border)" stroke-width="5"/>
+      </svg>
+    </button>
+
+    <button type="button" id="mainMenuBtn" class="btn" aria-label="Navigation" aria-controls="mainNav" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+    <nav class="main-nav" id="mainNav" aria-label="Main">
+      <button type="button" class="nav-tab" data-page="setup">Home</button>
+      <button type="button" class="nav-tab active" data-page="studio" aria-current="page">Designer</button>
+      <button type="button" class="nav-tab" data-page="themes">Themes</button>
+      <button type="button" class="nav-tab" data-page="health">Help</button>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="theme-toggle" role="group" aria-label="Studio appearance">
+      <button type="button" class="theme-btn" id="themeDarkBtn" data-studio-theme="dark" aria-pressed="true" aria-label="Dark theme" title="Dark theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+        </svg>
+      </button>
+      <button type="button" class="theme-btn" id="themeLightBtn" data-studio-theme="light" aria-pressed="false" aria-label="Light theme" title="Light theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="draft-tools">
+      <div id="designerActions">
+        <span id="railSaveStatus" role="status">Loading draft…</span>
+        <button type="button" class="btn" id="btnUndo" aria-label="Undo" disabled title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h10c5 0 7 3 7 8"/></svg></button>
+        <button type="button" class="btn" id="btnRedo" aria-label="Redo" disabled title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m15 5 6 6-6 6M20 11H10c-5 0-7 3-7 8"/></svg></button>
+        <button type="button" class="btn" id="switchPane" aria-controls="designerOptions designerPreview">Preview</button>
+        <button type="button" class="btn soft" id="btnSave" disabled aria-describedby="railSaveStatus" title="Save theme.conf locally without installing"><span class="unsaved-dot" id="saveDot"></span>Save</button>
+      </div>
+      <button type="button" class="btn primary" id="btnReviewNav" disabled title="Inspect changes before installation">Review</button>
+    </div>
+  </header>
+
+  <!-- PAGE 1: SETUP / FIRST RUN SYSTEM CHECK -->
+  <section class="page" id="page-setup" aria-label="System check and start">
+    <div class="container setup">
+      <div style="max-width:740px">
+        <h1 class="hero" style="font-size:38px">Design your boot menu safely</h1>
+        <p class="lead">Bootloom detects your bootloader and display automatically across modern graphical loaders (GRUB2, rEFInd, and Limine v8+). Unsupported bootloaders are detected and left untouched.</p>
+      </div>
+
+      <div id="setupUnsupportedBanner"></div>
+      <section aria-label="Theme shortcuts">
+        <h2 class="card-title">Saved designs and starter themes</h2>
+        <div id="homeThemes" class="home-themes"></div>
+      </section>
+
+      <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+        <section class="card" style="flex:1 1 520px;min-width:0" aria-label="System check">
+          <div class="card-head">
+            <h2 class="card-title">What Bootloom found</h2>
+            <span style="font-size:12.5px;color:var(--muted)" id="setupCheckMeta">Live host checks</span>
+          </div>
+          <div class="status-list" id="setupCheckList"></div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-inner);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-weight:600;font-size:13.5px">Active bootloader</div>
+              <div style="font-size:12px;color:var(--muted)" id="setupBootloaderHint">Change the detected bootloader in the Designer preview.</div>
+            </div>
+            <span class="status-tag info" id="setupDetectedStatus">Detecting...</span>
+          </div>
+        </section>
+
+        <section style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px" aria-label="Choose how to start">
+          <div style="padding:22px;border-radius:10px;background:var(--surface);border:1.5px solid var(--accent-border);box-shadow:var(--shadow-brutal)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span style="font-family:var(--display);font-size:20px;font-weight:700">Guided Studio</span>
+              <span style="font-family:var(--mono);font-size:12px;font-weight:700;padding:6px 12px;border-radius:6px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent-border)">Recommended</span>
+            </div>
+            <p style="margin:8px 0 14px;color:var(--ink-soft)">Choose a look and try it with your own wallpaper.</p>
+            <button type="button" class="btn primary" id="startGuided">Start designing</button>
+          </div>
+
+          <button type="button" class="card card-pad" id="startAdvanced" style="text-align:left;cursor:pointer;color:var(--ink)">
+            <div style="font-family:var(--display);font-size:18px;font-weight:700">Inspect configuration</div>
+            <div style="color:var(--muted);font-weight:400">Open Studio directly at <span class="mono" style="color:var(--ink)">theme.conf</span>. Inspect read-only output as you change controls.</div>
+          </button>
+
+          <button type="button" class="card card-pad" id="startPacks" style="text-align:left;cursor:pointer;color:var(--ink)">
+            <div style="font-family:var(--display);font-size:18px;font-weight:700">Import a downloaded theme</div>
+            <div style="color:var(--muted);font-weight:400">Import a <span class="mono" style="color:var(--ink)">.bootloom</span> or <span class="mono" style="color:var(--ink)">.zip</span> theme package with preview before applying.</div>
+          </button>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: STUDIO (MAIN EDITOR) -->
+  <section class="page active" id="page-studio" aria-label="Bootloom Studio Editor">
+    <nav class="studio-rail" aria-label="Customization categories">
+      <button type="button" class="cat-btn" data-cat="wallpaper" aria-controls="cat-wallpaper">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 8h1"/></svg><span class="cat-label">Wallpaper</span>
+      </button>
+      <button type="button" class="cat-btn active" data-cat="look" aria-controls="cat-look" aria-current="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v16H3zM10 4v16M10 11h11"/></svg><span class="cat-label">Look</span>
+      </button>
+      <button type="button" class="cat-btn" data-cat="icons" aria-controls="cat-icons">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span class="cat-label">Icons</span>
+      </button>
+      <button type="button" class="cat-btn" data-cat="text" aria-controls="cat-text">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 7V4h16v3M12 4v16M8 20h8"/></svg><span class="cat-label">Fonts</span>
+      </button>
+      <button type="button" class="cat-btn" data-cat="menu" aria-controls="cat-menu">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6h1M3 12h1M3 18h1M9 6h12M9 12h12M9 18h12"/></svg><span class="cat-label">Menu entries</span>
+      </button>
+      <button type="button" class="cat-btn" data-cat="behavior" aria-controls="cat-behavior">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"/></svg><span class="cat-label">Boot settings</span>
+      </button>
+      <button type="button" class="cat-btn" data-cat="advanced" aria-controls="cat-advanced">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg><span class="cat-label">Advanced</span>
+      </button>
+      <select id="categoryPicker" aria-label="Customization category"></select>
+    </nav>
+    <div class="studio-shell">
+      <section class="studio-options" id="designerOptions" aria-label="Options">
+        <!-- 1. WALLPAPER -->
+        <div class="cat-pane" id="cat-wallpaper">
+          <div>
+            <h2 class="cat-h">Wallpaper</h2>
+            <p class="cat-sub" id="currentWallpaper" role="status">Choose an image or use a built-in design.</p>
+            <div class="wall-transfer">
+              <span id="wallStatus" role="status"></span>
+              <button type="button" id="cancelWall" class="link-btn" hidden>Cancel</button>
+            </div>
+          </div>
+
+          <div id="dropzone">
+            <button class="dropzone" id="btnChooseWall" type="button">
+              <strong>Drop an image here</strong>
+              <span>PNG, JPEG or WebP · converted to PNG locally</span>
+              <span class="choose-image">Choose image</span>
+            </button>
+            <input type="file" id="fileUpload" accept=".png,.jpg,.jpeg,.webp" hidden>
+          </div>
+
+          <section aria-labelledby="wallCollectionLabel">
+            <div class="pack-head">
+              <label class="sec-label" id="wallCollectionLabel" for="builtinWallSelect">Bootloom collection</label>
+              <div class="wall-pages">
+                <button type="button" class="btn soft sm" id="prevWalls" aria-label="Previous wallpapers">‹</button>
+                <span id="wallRange" aria-live="polite"></span>
+                <button type="button" class="btn soft sm" id="nextWalls" aria-label="Next wallpapers">›</button>
+              </div>
+            </div>
+            <select id="builtinWallSelect"></select>
+            <div class="grid-2" id="builtinWallGrid"></div>
+          </section>
+
+          <details class="disclosure" id="curatedWalls">
+            <summary>Browse curated 4K repos</summary>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <select id="repoSelect" aria-label="Wallpaper repository" style="flex:1"></select>
+              <button type="button" class="btn soft sm" id="btnBrowseWalls">Load</button>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+              <input type="text" id="wallSearch" aria-label="Filter wallpapers" placeholder="Filter e.g. nord, dark, minimal..." style="flex:1">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;cursor:pointer">
+                <input type="checkbox" id="pngOnly"> PNG only
+              </label>
+            </div>
+            <div id="repoStatus" role="status" style="font-size:12.5px;color:var(--muted);min-height:18px"></div>
+            <div id="wallGrid">
+              <div class="state-box">Select a repository and click Load to browse GitHub wallpapers.</div>
+            </div>
+          </details>
+        </div>
+
+        <!-- 2. LOOK -->
+        <div class="cat-pane active" id="cat-look">
+          <div>
+            <h2 class="cat-h">Look</h2>
+            <p class="cat-sub" id="lookSubtitle">Starter packs, layout, colors, and panel shape.</p>
+          </div>
+
+          <div id="studioUnsupportedBanner"></div>
+
+          <div id="transparencyControl">
+            <div class="transparency-heading">
+              <label id="transparencyLabel" for="transparency">Panel transparency</label>
+              <span id="transparencyValue" aria-hidden="true"></span>
+            </div>
+            <input type="range" id="transparency" min="0" max="100" step="1" aria-describedby="transparencyHint transparencyResult">
+            <p class="cat-sub" id="transparencyHint"></p>
+            <p class="cat-sub" id="transparencyResult" role="status"></p>
+            <button type="button" id="tileDefault" class="btn sm" hidden>Use highlight default</button>
+          </div>
+
+          <details class="disclosure look-group" name="appearance" id="secStarterPacks">
+            <summary>Starter packs<span id="packSummary"></span></summary>
+            <div class="seg-row" role="group" aria-label="Starter collection">
+              <button type="button" class="seg-btn" data-collection="framed" aria-pressed="true">Framed</button>
+              <button type="button" class="seg-btn" data-collection="classic" aria-pressed="false">Classic</button>
+            </div>
+            <div class="pack-options">
+              <label><input type="checkbox" id="keepWallpaperOnPack" checked> Keep wallpaper</label>
+              <label><input type="checkbox" id="keepColorsOnPack"> Keep colors</label>
+            </div>
+            <div class="grid-2" id="packGrid"></div>
+            <button type="button" class="btn sm" id="btnResetDefaults" title="Use Frosted Nord and its original colors">Apply Frosted Nord colors and layout</button>
+          </details>
+          <details class="disclosure look-group" name="appearance" id="secLayoutGrid">
+            <summary>Layout<span id="layoutSummary"></span></summary>
+            <div class="grid-layouts" id="layoutGrid"></div>
+          </details>
+          <details class="disclosure look-group" name="appearance" id="secSelectionGrid">
+            <summary id="selectionHeading">Highlight style<span id="selectionSummary"></span></summary>
+            <div class="grid-2" id="selectionGrid"></div>
+            <select id="f_selection" hidden></select>
+          </details>
+          <details class="disclosure look-group" name="appearance" id="secColorsBlock">
+            <summary>Colors<span id="colorSummary"></span></summary>
+            <div id="secBrightnessBlock">
+              <div class="group-label">Brightness</div>
+              <div class="seg-row" role="group" aria-label="Brightness">
+                <button type="button" class="seg-btn" data-mode="auto" aria-pressed="true">Auto</button>
+                <button type="button" class="seg-btn" data-mode="dark" aria-pressed="false">Dark</button>
+                <button type="button" class="seg-btn" data-mode="light" aria-pressed="false">Light</button>
+              </div>
+              <select id="f_mode" hidden><option value="auto">auto</option><option value="dark">dark</option><option value="light">light</option></select>
+              <p class="cat-sub">Auto follows wallpaper brightness.</p>
+            </div>
+            <label class="group-label" for="f_accent">Accent</label>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+              <input type="color" id="accentPicker" value="#C4FF45" aria-label="Custom accent color" style="width:42px;height:42px;padding:4px;border-radius:8px;border:1.5px solid var(--border-strong);background:var(--bg-well);cursor:pointer">
+              <input type="text" id="f_accent" aria-label="Custom accent hex color" placeholder="Auto or #C4FF45" style="flex:1" spellcheck="false">
+              <button type="button" class="btn sm" id="clearAccent" aria-label="Reset accent to automatic">Reset</button>
+            </div>
+            <span class="field-error" role="alert" id="error_accent"></span>
+            <div class="group-label">Palette</div>
+            <div class="grid-2" id="swatchGrid"></div>
+          </details>
+          <details class="disclosure look-group" name="appearance" id="secSurfaceShape">
+            <summary>Surface<span id="surfaceSummary"></span></summary>
+            <div class="surface-options">
+              <p class="cat-sub" id="surfaceHint"></p>
+              <div class="grid-2" id="grpSurfaceSelects">
+                <div class="field">
+                  <label for="f_panel_style">Panel surface</label>
+                  <select id="f_panel_style"></select>
+                </div>
+                <div class="field">
+                  <label for="f_frame">Menu frame</label>
+                  <select id="f_frame"></select>
+                </div>
+                <div class="field">
+                  <label for="f_progress_style">Countdown</label>
+                  <select id="f_progress_style"></select>
+                </div>
+              </div>
+              <div id="grpShapeSliders" style="display:flex;flex-direction:column;gap:14px">
+                <div>
+                  <div style="display:flex;justify-content:space-between"><label for="f_panel_radius">Corner radius</label><span class="mono" style="color:var(--muted)" id="v_panel_radius"></span></div>
+                  <input type="range" id="f_panel_radius" min="0" max="40" step="1">
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between"><label for="f_panel_border">Border width</label><span class="mono" style="color:var(--muted)" id="v_panel_border"></span></div>
+                  <input type="range" id="f_panel_border" min="0" max="8" step="1">
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between"><label for="f_blur_radius">Blur radius</label><span class="mono" style="color:var(--muted)" id="v_blur_radius"></span></div>
+                  <input type="range" id="f_blur_radius" min="0" max="40" step="1">
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between"><label for="f_panel_shadow">Drop shadow</label><span class="mono" style="color:var(--muted)" id="v_panel_shadow"></span></div>
+                  <input type="range" id="f_panel_shadow" min="0" max="32" step="1">
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px" id="grpDividers">
+                <button type="button" class="switch-btn" id="dividersSwitch" role="switch" aria-checked="true" aria-labelledby="dividerLabel">
+                  <span class="switch-knob"></span>
+                </button>
+                <span id="dividerLabel">Lines between entries</span>
+                <input type="checkbox" id="f_dividers" hidden>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- 3. ICONS -->
+        <div class="cat-pane" id="cat-icons">
+          <div>
+            <h2 class="cat-h">Icons</h2>
+            <p class="cat-sub" id="iconsSubtitle">Entry icon style, custom PNG overrides, or Limine markers.</p>
+          </div>
+
+          <div id="secGrubIconStyle">
+            <details class="disclosure" id="iconChoices" open>
+              <summary id="iconStyleLabel">Icon style<span id="activeIconStyle"></span></summary>
+              <p class="cat-sub" id="savedIconStyle" hidden>This theme uses a saved icon style. Choose a style below to replace it.</p>
+              <div id="iconStyleRow" role="group" aria-labelledby="iconStyleLabel"></div>
+              <button type="button" class="btn sm" id="moreIcons" aria-expanded="false" aria-controls="iconStyleRow">Show all styles</button>
+            </details>
+          </div>
+
+          <details class="disclosure" id="secOnlineIconPacks">
+            <summary>Download more icon packs</summary>
+            <div>
+              <div style="font-size:12.5px;color:var(--muted)">Download PNGs and available notices from a listed pack or a GitHub <span class="mono" style="color:var(--ink)">owner/repo</span>. Check the artwork terms before sharing.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="iconRepoSelect" aria-label="Icon repository" style="flex:1 1 145px"></select>
+              <button type="button" class="btn soft sm" id="btnDownloadIconPack">Download and use</button>
+            </div>
+            <div id="iconCustomRepoWrap" style="display:none;gap:8px;flex-direction:column">
+              <input type="text" id="iconRepoCustom" aria-label="Custom repository" placeholder="owner/repo (e.g. vinceliuice/grub2-themes)" style="flex:1">
+              <input type="text" id="iconRepoSubdir" aria-label="Optional icon subdirectory" placeholder="subdir (optional)">
+            </div>
+            <div id="iconRepoStatus" role="status" style="font-size:12px;color:var(--muted);min-height:16px"></div>
+          </details>
+
+          <details class="disclosure" id="secCustomIconsNote">
+            <summary>Custom icon overrides</summary>
+            <div id="customIconsList" style="font-size:12.5px;color:var(--muted)"></div>
+          </details>
+
+          <div class="card card-pad" id="secLimineMarkers" style="display:none">
+            <div class="grid-2" id="limineModeGrid" role="group" aria-label="Limine marker mode">
+              <button type="button" class="choice-tile" data-limine-icon="default"><span style="display:block;font-weight:600;font-size:13px">Text only</span><span style="display:block;font-size:12px;color:var(--muted)">No marker</span></button>
+              <button type="button" class="choice-tile" data-limine-icon="ascii-badge"><span style="display:block;font-weight:600;font-size:13px">ASCII badge</span><span style="display:block;font-size:12px;color:var(--muted)">[#] &gt;_ &gt;&gt; /\ (o)</span></button>
+              <button type="button" class="choice-tile" data-limine-icon="cp437"><span style="display:block;font-weight:600;font-size:13px">CP437 symbol</span><span style="display:block;font-size:12px;color:var(--muted)">8 approved symbols</span></button>
+              <button type="button" class="choice-tile" data-limine-icon="pixel-glyph"><span style="display:block;font-weight:600;font-size:13px">8&times;16 OS glyphs</span><span style="display:block;font-size:12px;color:var(--muted)">Bitmaps in font.bin</span></button>
+            </div>
+            <div id="limineScopeWrap" style="display:none">
+              <div class="sec-label">Apply to entries</div>
+              <div class="seg-row" role="group" aria-label="Limine marker scope">
+                <button type="button" class="seg-btn" data-limine-scope="same" aria-pressed="true">Same for all</button>
+                <button type="button" class="seg-btn" data-limine-scope="per-os" aria-pressed="false">Per OS</button>
+              </div>
+            </div>
+            <div id="limineMarkerDetail" style="display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+          <div id="iconNotice">
+            <p class="cat-sub">OS icons identify boot entries. Trademarks belong to their respective owners. No endorsement is implied.</p>
+            <details class="cat-sub">
+              <summary>Report a trademark concern</summary>
+              <p>In Bootloom’s GitHub Issues, choose “Trademark concern or removal request”. Include the mark, pack or theme name and the change you’re requesting. Keep private documents out of the issue. See <code>THIRD_PARTY.md</code> for the review process.</p>
+            </details>
+          </div>
+        </div>
+
+        <!-- 4. FONTS -->
+        <div class="cat-pane" id="cat-text">
+          <div>
+            <h2 class="cat-h">Fonts</h2>
+            <p class="cat-sub" id="textSubtitle">Bundled PF2 fonts render identically across hardware.</p>
+          </div>
+
+          <div id="secFontPicker">
+            <details class="disclosure" id="compareFonts">
+              <summary id="f_font">Menu font<span id="currentFont"></span></summary>
+              <input type="search" id="fontSearch" placeholder="Search bundled fonts" aria-label="Search bundled fonts" aria-controls="fontGrid">
+              <p class="cat-sub" id="fontsHeading" role="status"></p>
+              <div id="fontGrid"></div>
+            </details>
+          </div>
+          <div id="secLimineFontNote" hidden>
+            <div class="group-label">Bitmap text size</div>
+            <div class="seg-row" role="group" aria-label="Limine bitmap text size" aria-describedby="limineSizeHint">
+              <button type="button" class="seg-btn" id="limineNormal" data-scale="1">1× · 8 × 16</button>
+              <button type="button" class="seg-btn" id="limineLarge" data-scale="2">2× · 16 × 32</button>
+            </div>
+            <p class="cat-sub" id="limineSizeHint"></p>
+          </div>
+
+          <div class="field">
+            <label for="f_title">Header title</label>
+            <input type="text" id="f_title" maxlength="80" aria-describedby="titleHint">
+            <div id="titleHint" class="cat-sub">Up to 80 characters. Avoid double quotes and backslashes.</div>
+          </div>
+
+          <div class="card card-pad" id="fontAdjustments">
+            <div>
+              <div style="display:flex;justify-content:space-between"><label for="f_font_scale">Text size</label><span class="mono" style="color:var(--muted)" id="v_font_scale"></span></div>
+              <input type="range" id="f_font_scale" min="0.7" max="1.4" step="0.01">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>0.7</span><span>1.4</span></div>
+            </div>
+            <div class="field">
+              <label for="f_footer">Footer hint</label>
+              <div class="seg-row" style="margin-bottom:8px">
+                <button type="button" class="seg-btn" id="footDefBtn" aria-pressed="true">Default</button>
+                <button type="button" class="seg-btn" id="footNoneBtn" aria-pressed="false">None</button>
+                <button type="button" class="seg-btn" id="footCustomBtn" aria-pressed="false">Custom</button>
+              </div>
+              <input type="text" id="f_footer" maxlength="80" placeholder="Custom hint">
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MENU ENTRIES -->
+        <div class="cat-pane" id="cat-menu">
+          <div>
+            <h2 class="cat-h">Menu entries</h2>
+            <p class="cat-sub" id="menuSubtitle">Rename entries, hide noise items, or choose defaults.</p>
+          </div>
+
+          <div id="menuBackendNote" class="cat-sub"></div>
+
+          <div id="grubEntryControls" style="display:flex;flex-direction:column;gap:14px">
+            <div id="entriesList" class="entry-list"></div>
+            <details class="disclosure" id="addRule">
+              <summary>Add a prefix rule</summary>
+              <div class="field">
+                <label for="newEntryPrefix">Entry prefix</label>
+                <input type="text" id="newEntryPrefix" maxlength="80" placeholder="Ubuntu">
+                <label for="newEntryName">Display name</label>
+                <input type="text" id="newEntryName" maxlength="80" placeholder="My Linux">
+                <button type="button" class="btn soft sm" id="btnAddName">Add rename</button>
+                <button type="button" class="btn sm" id="btnAddHide">Hide matching entries</button>
+                <button type="button" class="btn sm" id="cancelRule">Cancel</button>
+                <span class="cat-sub" role="alert" id="ruleError"></span>
+              </div>
+            </details>
+            <div id="entryConflict" role="alert" class="banner-warn" hidden></div>
+
+            <div class="switch-row">
+              <button type="button" class="switch-btn" id="swOsProber" role="switch" aria-checked="true" aria-label="Detect Windows and other systems">
+                <span class="switch-knob"></span>
+              </button>
+              <div>
+                <div style="font-weight:600">Detect Windows and other systems</div>
+                <div style="color:var(--muted);font-size:12.5px">Enables os-prober so dual-boot entries stay visible.</div>
+              </div>
+              <input type="checkbox" id="f_enable_os_prober" hidden>
+            </div>
+
+            <div class="switch-row">
+              <button type="button" class="switch-btn" id="swFlatten" role="switch" aria-checked="false" aria-label="Promote submenu entries">
+                <span class="switch-knob"></span>
+              </button>
+              <div>
+                <div style="font-weight:600">Flatten submenus</div>
+                <div style="color:var(--muted);font-size:12.5px">Show entries cleanly at the top level instead of nested menus.</div>
+              </div>
+              <input type="checkbox" id="f_flatten_submenus" hidden>
+            </div>
+
+            <div class="switch-row">
+              <button type="button" class="switch-btn" id="swHideRecovery" role="switch" aria-checked="false" aria-label="Hide recovery entries">
+                <span class="switch-knob"></span>
+              </button>
+              <div>
+                <div style="font-weight:600">Hide recovery entries</div>
+                <div style="color:var(--muted);font-size:12.5px">Hide verbose recovery kernel entries from the top menu.</div>
+              </div>
+              <input type="checkbox" id="f_hide_recovery" hidden>
+            </div>
+          </div>
+
+          <button type="button" id="goBootSettings" class="btn soft">Edit boot settings</button>
+
+          <div style="color:var(--muted);font-size:12.5px" id="menuFootnote">The preview uses sample entries. GRUB checks your rules against the regenerated menu before applying them.</div>
+        </div>
+
+        <!-- 5. BEHAVIOR -->
+        <div class="cat-pane" id="cat-behavior">
+          <div>
+            <h2 class="cat-h">Boot settings</h2>
+            <p class="cat-sub">Startup choices and screen resolution.</p>
+          </div>
+
+          <div class="card card-pad">
+            <div>
+              <div class="setting-label"><label for="f_timeout">Boot delay (seconds)</label>
+                <button type="button" class="link-btn" id="keepTimeout" aria-label="Keep current boot delay">Keep current</button>
+              </div>
+              <input type="number" id="f_timeout" min="0" max="3600" step="1" required aria-describedby="timeoutHint timeoutWarn">
+              <p class="cat-sub" id="timeoutHint"></p>
+            </div>
+            <div class="banner-warn" id="timeoutWarn" style="display:none">
+              <b>Zero timeout:</b> GRUB boots immediately without pausing. Hold Shift (BIOS) or press Esc (UEFI) to show the menu.
+            </div>
+            <div class="switch-row">
+              <button type="button" class="switch-btn" id="swRememberLast" role="switch" aria-checked="false" aria-label="Remember last selected OS">
+                <span class="switch-knob"></span>
+              </button>
+              <div>
+                <div style="font-weight:600">Remember last selected OS</div>
+                <div style="color:var(--muted);font-size:12.5px" id="rememberLastHint">Uses GRUB_DEFAULT=saved (blocked automatically on Btrfs/ZFS).</div>
+              </div>
+              <input type="checkbox" id="f_remember_last" hidden>
+            </div>
+            <div id="btrfsBanner"></div>
+            <div class="field">
+              <div class="setting-label"><label for="f_default_entry">Default boot entry</label>
+                <button type="button" class="link-btn" id="keepDefault" aria-label="Keep current default boot entry">Keep current</button>
+              </div>
+              <input type="text" id="f_default_entry" maxlength="80" placeholder="0" aria-describedby="defaultHint">
+              <p class="cat-sub" id="defaultHint"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="resolutionChoice">Target resolution</label>
+            <select id="resolutionChoice">
+              <option value="auto" id="autoResolution">Auto</option>
+              <option value="1280x720">1280 × 720</option>
+              <option value="1366x768">1366 × 768</option>
+              <option value="1920x1080">1920 × 1080</option>
+              <option value="2560x1440">2560 × 1440</option>
+              <option value="3840x2160">3840 × 2160</option>
+              <option value="custom">Custom…</option>
+            </select>
+            <div id="customResolution" hidden>
+              <label for="f_resolution">Width × height</label>
+              <input type="text" id="f_resolution" placeholder="1920x1080" aria-describedby="resolutionHint" spellcheck="false">
+            </div>
+            <p class="cat-sub" id="resolutionHint">Choose a mode supported by your firmware.</p>
+          </div>
+
+          <div class="card card-pad" id="grubLockCard">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-weight:600">Lock GRUB editing with a password</span>
+              <span style="font-size:12px;color:var(--muted)" id="lockStatusBadge">Status checked</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-soft)">Passwords are never typed into a browser. Configure it in a terminal:</div>
+            <div class="code-well" style="border:1px solid var(--border);border-radius:8px;padding:10px 12px">__PASSWORD_COMMAND__</div>
+          </div>
+        </div>
+
+        <!-- 6. ADVANCED -->
+        <div class="cat-pane" id="cat-advanced">
+          <div>
+            <h2 class="cat-h">Advanced</h2>
+            <p class="cat-sub">Choose a loader or inspect the generated files.</p>
+          </div>
+
+          <div class="card card-pad">
+            <div class="field">
+              <label for="f_bootloader">Target bootloader (manual override)</label>
+              <select id="f_bootloader"></select>
+            </div>
+            <div style="font-size:12px;color:var(--muted)" id="advBootloaderHint">Auto selects the detected loader. Other loaders are available for preview and export only.</div>
+          </div>
+
+          <button type="button" class="btn soft" id="btnExportInline">Export design (.bootloom)</button>
+          <details class="disclosure" id="inspectDraft">
+            <summary>Inspect theme.conf</summary>
+            <textarea id="confPreview" aria-label="Draft theme.conf" rows="10" readonly></textarea>
+            <button type="button" class="btn soft sm" id="btnCopyConf" disabled>Copy theme.conf</button>
+          </details>
+
+          <div class="field">
+            <label for="themeTxtPreview" id="generatedLabel">Generated configuration</label>
+            <div id="outputStatus" class="cat-sub" role="status"></div>
+            <button type="button" id="renderTarget" class="btn sm" hidden>Render at target size</button>
+            <textarea id="themeTxtPreview" rows="11" readonly></textarea>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+            <button type="button" class="btn soft sm" id="btnCopyTheme" disabled>Copy output</button>
+            <a href="#health" id="linkToHealth" style="font-size:13px">Open the health check</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE PREVIEW STAGE -->
+      <section class="studio-preview" id="designerPreview" aria-label="Live preview">
+        <div class="preview-header">
+          <div class="preview-meta">
+            <button type="button" class="link-btn" id="detectedBlPill" title="Change target bootloader" aria-controls="f_bootloader">Detecting loader…</button>
+            <span id="mockupBadge">Simulated menu</span>
+            <span class="mono" id="resPill"></span>
+          </div>
+          <div class="seg-row" role="group" aria-label="Screen view">
+            <button type="button" class="seg-btn" id="viewMenuBtn" aria-pressed="true">Boot menu</button>
+            <button type="button" class="seg-btn" id="viewEnterBtn" aria-pressed="false" title="Console example">Console</button>
+            <button type="button" class="btn" id="expandPreview" aria-label="Expand preview" title="Expand preview" aria-haspopup="dialog" disabled>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+            </button>
+          </div>
+          <button type="button" class="btn sm" id="returnLive" hidden>Return to live preview</button>
+        </div>
+        <div id="warningsBox" aria-live="polite"></div>
+        <dialog id="previewDialog" aria-label="Expanded preview">
+          <button type="button" class="btn sm" id="closePreview">Close preview</button>
+        </dialog>
+        <div class="monitor-box" id="monitorBox" role="group" tabindex="0" aria-label="Boot menu preview. Use arrow keys to select an entry.">
+          <div class="preview-wrap is-loading" id="previewWrap">
+            <img id="previewImg" alt="Live boot menu preview">
+            <div class="menu-overlay" id="menuOverlay" aria-hidden="true"></div>
+            <div class="console-mock" id="consoleMock">
+              <div>
+                <div>Loading Linux kernel ...</div>
+                <div>Loading initial ramdisk ...</div>
+              </div>
+              <div style="font-family:var(--sans);font-size:12.5px;opacity:0.85">Example console output. Actual messages and appearance depend on the system.</div>
+            </div>
+            <div class="render-pill show" id="renderBadge">
+              <span class="spinner"></span>
+              <span>Rendering</span>
+            </div>
+          </div>
+
+          <div class="state-box err" id="stageError" role="alert" style="display:none">
+            <div id="stageErrorTitle" style="font-weight:600;margin-bottom:4px">Preview unavailable</div>
+            <div id="stageErrorMsg" style="margin-bottom:10px">Unknown error</div>
+            <button type="button" class="btn sm" id="btnRetryPreview">Retry preview</button>
+          </div>
+        </div>
+
+        <details class="disclosure" id="previewOptions">
+          <summary>Preview options<span id="previewQuality"></span></summary>
+          <div class="preview-controls">
+            <div class="field" id="sampleLogo">
+              <label for="previewOS">First sample OS</label>
+              <select id="previewOS" aria-describedby="sampleOSNote"></select>
+              <small id="sampleOSNote">Preview only. Boot entries stay unchanged.</small>
+            </div>
+            <div class="field">
+              <label for="selectRow">Highlighted sample entry</label>
+              <select id="selectRow"></select>
+            </div>
+            <div class="preview-toggles">
+              <label><input type="checkbox" id="fastMode" checked> Fast preview</label>
+              <label><input type="checkbox" id="longMenu"> Long sample menu</label>
+            </div>
+            <button type="button" class="btn" id="btnQemu" disabled>Render with real GRUB</button>
+            <span class="cat-sub" id="qemuHint">Capture a GRUB sample in QEMU.</span>
+          </div>
+        </details>
+        <details class="disclosure" id="contrastCard">
+          <summary>Contrast targets<span id="contrastSummary"></span></summary>
+          <div id="readabilitySub">Checked against the wallpaper.</div>
+          <div id="meterList"></div>
+        </details>
+        <p class="draft-note">Save opens Review. Installation is a separate terminal step.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- PAGE 4: REVIEW AND APPLY -->
+  <section class="page" id="page-review" aria-label="Review and Apply">
+    <div class="container">
+      <ol class="review-steps" aria-label="Progress">
+        <li>Design</li>
+        <li aria-current="step">Review</li>
+        <li>Apply</li>
+        <li>Reboot and check</li>
+      </ol>
+
+      <div style="max-width:760px">
+        <h1 class="hero" tabindex="-1" id="reviewHeading">Review what will change</h1>
+        <p id="saveReceipt" role="status" hidden style="overflow-wrap:anywhere"></p>
+        <p class="lead" id="reviewStatus" role="status">Checking the current draft…</p>
+        <div class="review-actions">
+          <button type="button" class="btn soft sm" id="btnReviewEdit">Back to Designer</button>
+          <button type="button" class="btn sm" id="btnRefreshDryRun">Refresh review</button>
+          <button type="button" class="btn primary sm" id="jumpToCommands" hidden>View terminal steps</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+        <div style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;gap:20px">
+          <section class="card" aria-label="Changes in plain words">
+            <div class="card-head">
+              <h2 class="card-title">Proposed changes</h2>
+            </div>
+            <div class="status-list" id="plainChangesList"></div>
+          </section>
+
+          <section class="card" id="reviewConfig" hidden style="background:var(--bg-deep)" aria-label="Proposed configuration">
+            <div class="card-head" style="background:var(--surface)">
+              <span class="mono" style="font-size:13px" id="reviewCfgTitle">/etc/default/grub</span>
+              <span style="font-size:12.5px;color:var(--muted)">Proposed managed block</span>
+            </div>
+            <div class="code-well" id="grubDiffBlock">Loading proposed block...</div>
+            <div style="padding:12px 20px;border-top:1px solid var(--border-inner)">
+              <details>
+                <summary style="cursor:pointer;color:var(--accent-link);font-size:13px">Show full dry-run CLI log</summary>
+                <pre class="code-well" id="dryRunLog" style="margin:10px 0 0;border:1px solid var(--border);border-radius:8px">Computing plan...</pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <aside style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:20px">
+          <section class="card card-pad" aria-label="Safety checks">
+            <h2 class="card-title">Safety checks</h2>
+            <div id="reviewSafetyList"></div>
+          </section>
+
+          <section class="card card-pad">
+            <h2 class="card-title">Changed your mind later?</h2>
+            <div style="color:var(--ink-soft)">__RESTORE_HINT__ <span class="mono" style="color:var(--ink)">__RESTORE_COMMAND__</span> <a href="#health" id="reviewToHealth">Health check</a></div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="card card-pad" id="reviewCommands" hidden aria-labelledby="terminalHeading">
+        <h2 class="card-title" id="terminalHeading" tabindex="-1">Apply it in a terminal</h2>
+        <p>Open another terminal in the Bootloom folder. Keep a backup and bootable recovery media handy. Run each command separately.</p>
+        <div class="terminal-step">
+          <div><strong>1. Check the plan</strong><p>Stop if the loader, partition or paths look wrong.</p></div>
+          <div class="cmd-box">
+            <code class="mono" id="dryCmdText"></code>
+            <button type="button" class="btn soft sm" id="copyDryCmd" aria-label="Copy dry-run command" disabled>Copy</button>
+          </div>
+        </div>
+        <div id="reviewInstall" hidden>
+          <div class="terminal-step">
+            <div><strong>2. Install the saved design</strong><p>Continue only if the plan matches. Enter your administrator password in the terminal.</p></div>
+            <div class="cmd-box">
+              <code class="mono" id="applyCmdText"></code>
+              <button type="button" class="btn primary sm" id="copyApplyCmd" aria-label="Copy install command" disabled>Copy</button>
+            </div>
+          </div>
+          <div class="terminal-step">
+            <div><strong>3. Verify before rebooting</strong><p>Reboot only after the checks pass. If installation or verification fails, stay in Linux and open Help.</p></div>
+            <div class="cmd-box">
+              <code class="mono" id="doctorCmdText"></code>
+              <button type="button" class="btn soft sm" id="copyDoctorCmd" aria-label="Copy verification command" disabled>Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- PAGE 5: HEALTH CHECK (DOCTOR) -->
+  <section class="page" id="page-health" aria-label="Health Check">
+    <div class="container">
+      <div style="max-width:760px">
+        <h1 class="hero">Health check</h1>
+        <details class="card card-pad">
+          <summary>How do I apply a saved theme?</summary>
+          <p>Save writes your local design and opens Review. You can return to Designer and keep editing. Saving to Themes only adds a library copy.</p>
+          <p>In Review, confirm the detected bootloader and read the safety checks. Choose <strong>View terminal steps</strong> for the commands to check the plan, install the saved theme and verify it before rebooting. Repeat these steps after editing an installed design.</p>
+          <p>If the plan is unavailable, check <code>./bootloom detect</code> in your project folder. A protected EFI partition may need an administrator to verify the target. Never run Studio as root. If installation fails, keep Linux running, preserve your backups and see <code>docs/BOOTLOADERS.md</code> in the source package.</p>
+        </details>
+        <details class="card card-pad">
+          <summary>What changes with Secure Boot?</summary>
+          <p>Keep your working boot path and recovery media. Bootloom cannot sign files or enroll keys. You can still preview, save and export themes.</p>
+          <p><strong>GRUB</strong> needs a trusted boot chain, including shim where required. Secure Boot can restrict external modules. <strong>rEFInd</strong> needs trusted EFI drivers and a trusted kernel or next loader.</p>
+          <p><strong>Limine</strong> can verify the exact configuration and theme files. A change could prevent booting. Bootloom blocks installation, reapplication and removal when Secure Boot is on or its state is unreadable.</p>
+        </details>
+        <p class="lead">Inspects your distribution, boot firmware, font names, and filesystem safety guards without needing root.</p>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+        <section class="card" style="flex:1 1 620px;min-width:0">
+          <div class="card-head">
+            <h2 class="card-title">From settings to screen</h2>
+            <button type="button" class="btn soft sm" id="btnRunDoctor">Run again</button>
+          </div>
+          <div class="status-list" id="doctorChain"></div>
+        </section>
+
+        <aside style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:20px">
+          <section class="card card-pad">
+            <h2 class="card-title">Diagnostic report</h2>
+            <div style="color:var(--ink-soft)">Safe to copy into an issue report — contains no passwords or private files.</div>
+            <div class="code-well" id="doctorReportBox" style="border:1px solid var(--border);border-radius:10px;padding:12px 14px">Loading...</div>
+            <button type="button" class="btn primary" id="btnCopyReport">Copy report</button>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2 class="card-title">Restore backup</h2></div>
+            <div style="padding:16px 20px;color:var(--ink-soft);display:flex;flex-direction:column;gap:12px">
+              <div id="restoreInfoText">Restoring removes Bootloom's managed GRUB block and restores saved configuration.</div>
+              <div class="cmd-box">
+                <span class="mono" style="flex:1;font-size:13px" id="restoreCmdText">__RESTORE_COMMAND__</span>
+                <button type="button" class="btn soft sm" id="copyRestoreCmd" __RESTORE_BUTTON__>Copy</button>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: THEMES (OMARCHY VIEWER LEFT, IMPORT RIGHT, COMPACT EXPORT BOTTOM) -->
+  <section class="page" id="page-themes" aria-label="Themes">
+    <div class="container wide">
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between">
+        <div style="max-width:740px">
+          <h1 class="hero">Themes</h1>
+          <p class="lead">Browse saved designs or import a <span class="mono">.bootloom</span> or <span class="mono">.zip</span> file. Apply opens the design in Designer. Your boot menu stays unchanged.</p>
+        </div>
+        <span class="status-tag info" id="themesCountBadge" style="width:auto;flex:none">0 themes</span>
+      </div>
+
+      <div class="themes-workspace">
+        <!-- LEFT MAIN VIEWER: Omarchy-style Spotlight + Visual Grid -->
+        <section class="themes-main" id="themesViewerRegion" tabindex="0" aria-label="Prebuilt and imported theme viewer">
+          <div class="themes-toolbar">
+            <div class="seg-row" role="group" aria-label="Filter themes">
+              <button type="button" class="seg-btn" data-theme-filter="all" aria-pressed="true" style="flex:0 0 auto">All</button>
+              <button type="button" class="seg-btn" data-theme-filter="builtin" aria-pressed="false" style="flex:0 0 auto">Built-in</button>
+              <button type="button" class="seg-btn" data-theme-filter="user" aria-pressed="false" style="flex:0 0 auto">Saved</button>
+              <button type="button" class="seg-btn" data-theme-filter="dark" aria-pressed="false" style="flex:0 0 auto">Dark</button>
+              <button type="button" class="seg-btn" data-theme-filter="light" aria-pressed="false" style="flex:0 0 auto">Light</button>
+            </div>
+            <input type="search" class="themes-search" id="themesSearch" placeholder="Search name, palette, font, layout..." aria-label="Search themes">
+          </div>
+
+          <div class="card theme-spotlight" id="themeSpotlight" style="display:none" aria-label="Selected theme spotlight"></div>
+
+          <div class="themes-grid" id="themesGrid"></div>
+        </section>
+
+        <!-- RIGHT SIDEBAR: Import Downloaded Theme + Inspection -->
+        <aside class="themes-import-rail" aria-label="Import downloaded theme">
+          <div class="dropzone" id="bundleDropzone" tabindex="0" role="button" aria-label="Import downloaded .bootloom or .zip theme">
+            <div style="font-family:var(--display);font-size:19px;font-weight:700">Import downloaded theme</div>
+            <div style="color:var(--muted);margin:6px 0 14px;font-size:13px">Drop a <span class="mono" style="color:var(--ink)">.bootloom</span> or <span class="mono" style="color:var(--ink)">.zip</span> theme file here. Archives are inspected safely without running scripts.</div>
+            <button type="button" class="btn primary sm" id="btnChooseBundle">Choose .bootloom / .zip</button>
+            <input type="file" id="bundleFile" accept=".bootloom,.zip" hidden>
+          </div>
+
+          <div class="card card-pad" id="bundleInspectCard" style="padding:14px 16px;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+              <h2 class="card-title" style="font-size:15.5px">Theme inspection</h2>
+              <span style="font-size:12px;color:var(--muted)" id="bundleInspectStatus">Idle</span>
+            </div>
+            <div id="bundleInspectBody">
+              <div class="state-box" style="padding:14px 12px;font-size:12.5px">Drop or select a <span class="mono">.bootloom</span> or <span class="mono">.zip</span> archive above to verify metadata and assets safely.</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM COMPACT DOCK: Package & Export Current Studio Design -->
+      <section class="card export-compact-bar" aria-label="Package and export current Studio design">
+        <div class="export-compact-head">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+            <h2 style="margin:0;font-family:var(--display);font-size:16px;font-weight:700">Package &amp; export current Studio design</h2>
+            <div class="export-spec-pills">
+              <span class="export-spec-pill" id="themeExpLayoutColors">-</span>
+              <span class="export-spec-pill" id="themeExpIcons">-</span>
+              <span class="export-spec-pill" id="themeExpFont">-</span>
+              <span class="export-spec-pill" id="themeExpWall">-</span>
+            </div>
+          </div>
+          <span class="export-compact-note">Before sharing or selling a theme, check asset licenses and trademark terms for OS icons, including custom artwork.</span>
+        </div>
+
+        <div class="export-compact-body">
+          <div class="export-compact-thumb" id="exportMiniPreview"></div>
+
+          <div class="export-compact-fields">
+            <div class="field"><label for="expThemeName">Theme name</label><input type="text" id="expThemeName" placeholder="e.g. Neon Horizon"></div>
+            <div class="field"><label for="expThemeAuthor">Creator / Brand</label><input type="text" id="expThemeAuthor" placeholder="e.g. Studio Name"></div>
+            <div class="field"><label for="expThemeVersion">Version</label><input type="text" id="expThemeVersion" value="1.0.0"></div>
+            <div class="field"><label for="expThemeLicense">License</label><input type="text" id="expThemeLicense" value="Unspecified"></div>
+            <div class="field export-compact-desc"><label for="expThemeDesc">Description</label><input type="text" id="expThemeDesc" placeholder="Short summary shown in Themes viewer &amp; bundles"></div>
+          </div>
+
+          <div class="export-compact-actions">
+            <button type="button" class="btn primary sm" id="btnExportBootloom">Export .bootloom theme</button>
+            <div style="display:flex;gap:7px">
+              <button type="button" class="btn soft sm" id="btnExportZip" style="flex:1">Export .zip</button>
+              <button type="button" class="btn sm" id="btnSaveThemeToLib" style="flex:1">Save to Themes</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>/*studio.js*/</script>
+</body>
+</html>

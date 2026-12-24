@@ -1,0 +1,3 @@
+Rosé Pine Dawn | Upstream: https://github.com/FieryMewtwo/rp-alt-grub | Project license: MIT
+Icons: https://github.com/FieryMewtwo/rp-alt-grub/tree/8b40f0cb4775e375955ae31a8527bab2eb67b9e0/dawn/icons
+26 unchanged PNGs.

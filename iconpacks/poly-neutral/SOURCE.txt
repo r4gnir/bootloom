@@ -1,0 +1,3 @@
+Poly Neutral | Upstream: https://github.com/shvchk/poly-dark | Project license: MIT
+Icons: https://github.com/shvchk/poly-dark/tree/4850f0c917a0fa320cfd32779b4030baebb2ba8c/icons
+26 unchanged PNGs.

@@ -1,0 +1,3 @@
+Matrix | Upstream: https://github.com/Yannis4444/Matrix-rEFInd | Project license: MIT
+Icons: https://github.com/Yannis4444/Matrix-rEFInd/tree/91e382384d152359a4d844ab02277b6dca242bd4/icons
+23 unchanged PNGs.

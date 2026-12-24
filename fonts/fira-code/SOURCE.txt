@@ -1,0 +1,1 @@
+Fira Code | Debian/Ubuntu package fonts-firacode 6.2-2 (static TTFs built from upstream https://github.com/tonsky/FiraCode 6.2); license text from https://raw.githubusercontent.com/tonsky/FiraCode/HEAD/LICENSE | SIL Open Font License 1.1 (OFL-1.1)
