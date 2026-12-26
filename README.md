@@ -46,10 +46,10 @@ Bootloom runs on **Linux with Python 3.9+** and uses only the Python standard li
 
 [Browse all 30 GRUB themes](themes/README.md) and copy the command under any preview. Each design uses a different 4K wallpaper, automatic colors and a menu styled for the picture. You can also use **Studio → Themes → Built-in → Copy command**.
 
-For a direct GitHub install, you need Git, [GitHub CLI](https://cli.github.com/) signed in with access to this repository, and the [GRUB tools](docs/BOOTLOADERS.md#before-you-install). Run the command as your normal user from any directory. This example installs Lunar Lounge.
+For a direct GitHub install, you need curl, Python 3.9+, Git with sparse checkout support and the [GRUB tools](docs/BOOTLOADERS.md#before-you-install). No GitHub account or GitHub CLI is required. Run the command as your normal user from any directory. This example installs Lunar Lounge.
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - lunar-lounge
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - lunar-lounge
 ```
 
 The [installer](get.py) fetches Bootloom and the selected theme’s assets in a temporary directory. Append `--dry-run` to check the plan. The installer asks for confirmation before applying changes.

@@ -32,24 +32,18 @@ Choose a design in the [gallery](../themes/README.md) or in **Studio → Themes 
 
 ### From any directory
 
-You need Python 3.9+, Git with sparse checkout support, your distribution’s GRUB tools, and [GitHub CLI](https://cli.github.com/) signed in with read access to this repository. If needed, run `gh auth login` once. Run the [installer](../get.py) as your usual user in a terminal. It asks for confirmation and uses sudo for privileged operations.
-
-```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - sundial
-```
-
-This runs code from the official Bootloom repository. Git fetches the latest `main` tree in a temporary directory, then downloads the installer, the chosen appearance, one wallpaper, the required fonts and any menu icons. Other themes and previews stay on GitHub. The installer checks the wallpaper against its catalog checksum, targets only GRUB and removes the temporary checkout on exit. It ignores any unrelated `theme.conf` in your current directory.
-
-If the repository is public, you can also download the installer with curl.
+You need curl, Python 3.9+, Git with sparse checkout support and your distribution’s GRUB tools. No GitHub account or GitHub CLI is required. Run the [installer](../get.py) as your usual user in a terminal. It asks for confirmation and uses sudo for privileged operations.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - sundial
 ```
 
+This runs code from the official Bootloom repository. Git fetches the latest `main` tree in a temporary directory, then downloads the installer, the chosen appearance, one wallpaper, the required fonts and any menu icons. Other themes and previews stay on GitHub. The installer checks the wallpaper against its catalog checksum, targets only GRUB and removes the temporary checkout on exit. It ignores any unrelated `theme.conf` in your current directory.
+
 To check the installation before rebooting, replace the theme name with `doctor`. To remove the installed theme and restore the previous configuration, replace it with `uninstall`.
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - doctor
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - doctor
 ```
 
 ### Reuse the short command
@@ -71,7 +65,7 @@ Choose **Local checkout** in Studio to copy the offline command. Run `./bootloom
 ./bootloom theme install sundial
 ```
 
-To download a design using the local installer, give it the official GitHub folder URL. This fetches the manifest, appearance and wallpaper. Bootloom checks the image against the local artwork catalog and uses the installed fonts and icons. Private downloads require a signed-in GitHub CLI. Any download or validation error stops installation.
+To download a design using the local installer, give it the official GitHub folder URL. This fetches the manifest, appearance and wallpaper. Bootloom checks the image against the local artwork catalog and uses the installed fonts and icons. Any download or validation error stops installation.
 
 ```sh
 ./bootloom theme install https://github.com/r4gnir/bootloom/tree/main/themes/sundial

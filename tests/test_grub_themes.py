@@ -17,6 +17,10 @@ class GrubCollection(unittest.TestCase):
         entries = bundles.list_local_themes(builtin_only=True)
         self.assertEqual(len(entries), 30)
         gallery = (bundles.repo_themes_dir() / "README.md").read_text(encoding="utf-8")
+        prefix = "curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - "
+        self.assertCountEqual([line for line in gallery.splitlines() if line.startswith("curl ")],
+                              [prefix + item["slug"] for item in entries])
+        self.assertNotIn("gh api", gallery)
         listing = io.StringIO()
         with redirect_stdout(listing):
             self.assertEqual(cli.main(["theme", "list"]), 0)
@@ -33,7 +37,7 @@ class GrubCollection(unittest.TestCase):
                     self.assertEqual(item["bootloader"], "grub")
                     command = f"./bootloom theme install {slug}"
                     self.assertIn(command, listing.getvalue())
-                    self.assertIn(github.install_command(slug), gallery)
+                    self.assertEqual(github.install_command(slug), prefix + slug)
                     self.assertIn(github.install_command(slug), online.getvalue())
                     assets = github.asset_paths(slug, icon_files)
                     self.assertTrue(all((bundles.REPO_ROOT / p).exists() for p in assets))

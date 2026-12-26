@@ -4,24 +4,19 @@ from dataclasses import replace
 import hashlib
 import http.client
 from pathlib import Path
-import shutil
-import subprocess
 import tempfile
-import urllib.error
 import urllib.request
 
 from . import __version__, artwork, bundles, config, iconpacks
 
 GALLERY = "https://github.com/r4gnir/bootloom/tree/main/themes/"
 RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
-CONTENTS = "repos/r4gnir/bootloom/contents/"
-ACCEPT = "Accept:application/vnd.github.raw+json"
 
 
 def install_command(slug):
     if not bundles.SAFE_SLUG_RE.fullmatch(slug):
         raise ValueError("Invalid theme name")
-    return f"gh api {CONTENTS}get.py -H {ACCEPT} | python3 -I - {slug}"
+    return f"curl -fsSL {RAW}get.py | python3 -I - {slug}"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -34,20 +29,6 @@ def _download(path, limit):
     try:
         with urllib.request.build_opener(_NoRedirect).open(req, timeout=30) as response:
             data = response.read(limit + 1)
-    except urllib.error.HTTPError as exc:
-        # GitHub returns 404 for private content. Let gh handle authentication
-        # without reading a token into Bootloom or putting one in command lines.
-        if exc.code != 404 or not shutil.which("gh"):
-            raise bundles.BundleError(f"Cannot download {path} from GitHub: {exc}. Check repository access.") from exc
-        with tempfile.TemporaryFile() as out:
-            # gh can apply a text transform to raw+json and reject binary PNGs.
-            # Request a byte stream so the wallpaper retains its exact checksum.
-            res = subprocess.run(["gh", "api", "--hostname", "github.com", CONTENTS + path + "?ref=main",
-                                  "-H", "Accept:application/vnd.github.raw"], stdout=out, timeout=60)
-            if res.returncode:
-                raise bundles.BundleError(f"Cannot download {path}. Check gh auth status and repository access.")
-            out.seek(0)
-            data = out.read(limit + 1)
     except (OSError, http.client.HTTPException) as exc:
         raise bundles.BundleError(f"Cannot download {path} from GitHub: {exc}") from exc
     if not data or len(data) > limit:

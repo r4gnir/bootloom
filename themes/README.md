@@ -2,7 +2,7 @@
 
 Pick a theme and copy the command under its preview. Run it as your normal user in a Linux terminal. The [installer](../get.py) downloads the chosen design, its 4K wallpaper, fonts and icons, plus the Bootloom code needed for GRUB. It removes the temporary files when it finishes.
 
-You need Git, Python 3.9+, GRUB tools and [GitHub CLI](https://cli.github.com/) signed in with access to this repository. Check the [GRUB requirements and recovery steps](../docs/BOOTLOADERS.md#before-you-install). Append `--dry-run` to review the plan before changing boot files. See [installation options, checks and removal](../docs/CLI.md#install-a-grub-theme).
+You need curl, Python 3.9+, Git with sparse checkout support and GRUB tools. No GitHub account or GitHub CLI is required. Check the [GRUB requirements and recovery steps](../docs/BOOTLOADERS.md#before-you-install). Append `--dry-run` to review the plan before changing boot files. See [installation options, checks and removal](../docs/CLI.md#install-a-grub-theme).
 
 Each preview shows sample entries at 1280 × 720. Bootloom samples its [3840 × 2160 wallpaper](../artwork/README.md) and adjusts colors and transparency for the menu area. Your entries, resolution and final contrast can differ.
 
@@ -15,7 +15,7 @@ Each preview shows sample entries at 1280 × 720. Bootloom samples its [3840 × 
 Bottom layout · solid panel · slash highlight · [Appearance](aphelion/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - aphelion
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - aphelion
 ```
 
 ## Cherry Static
@@ -25,7 +25,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Left layout · solid panel · outline highlight · [Appearance](cherry-static/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - cherry-static
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - cherry-static
 ```
 
 ## Departures
@@ -35,7 +35,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Left layout · frosted panel · ticket highlight · [Appearance](departures/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - departures
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - departures
 ```
 
 ## Dialtone
@@ -45,7 +45,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Rail layout · crt panel · cursor highlight · [Appearance](dialtone/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - dialtone
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - dialtone
 ```
 
 ## Familiar
@@ -55,7 +55,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Cinematic layout · shadow panel · bracket highlight · [Appearance](familiar/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - familiar
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - familiar
 ```
 
 ## Faultline
@@ -65,7 +65,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Blueprint layout · shadow panel · bracket highlight · [Appearance](faultline/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - faultline
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - faultline
 ```
 
 ## Glasshouse
@@ -75,7 +75,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Left layout · glass panel · gradient highlight · [Appearance](glasshouse/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - glasshouse
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - glasshouse
 ```
 
 ## Gold Vein
@@ -85,7 +85,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Showcase layout · transparent panel · relic highlight · [Appearance](gold-vein/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - gold-vein
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - gold-vein
 ```
 
 ## Heartwood
@@ -95,7 +95,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Split layout · frosted panel · outline highlight · [Appearance](heartwood/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - heartwood
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - heartwood
 ```
 
 ## Ice Cube
@@ -105,7 +105,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Left layout · glass panel · pill highlight · [Appearance](ice-cube/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - ice-cube
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - ice-cube
 ```
 
 ## Keystroke
@@ -115,7 +115,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Rail layout · solid panel · keycap highlight · [Appearance](keystroke/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - keystroke
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - keystroke
 ```
 
 ## Longwave
@@ -125,7 +125,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Dock layout · frosted panel · gradient highlight · [Appearance](longwave/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - longwave
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - longwave
 ```
 
 ## Lunar Lounge
@@ -135,7 +135,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Dock layout · glass panel · pill highlight · [Appearance](lunar-lounge/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - lunar-lounge
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - lunar-lounge
 ```
 
 ## Midnight Run
@@ -145,7 +145,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Right layout · crt panel · phosphor highlight · [Appearance](midnight-run/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - midnight-run
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - midnight-run
 ```
 
 ## Nocturne
@@ -155,7 +155,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Cinematic layout · frosted panel · relic highlight · [Appearance](nocturne/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - nocturne
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - nocturne
 ```
 
 ## Orchard Line
@@ -165,7 +165,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Right layout · solid panel · ticket highlight · [Appearance](orchard-line/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - orchard-line
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - orchard-line
 ```
 
 ## Pale Blue
@@ -175,7 +175,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Clean minimal layout · transparent panel · reticle highlight · [Appearance](pale-blue/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - pale-blue
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - pale-blue
 ```
 
 ## Pelagic
@@ -185,7 +185,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Minimal layout · solid panel · underline highlight · [Appearance](pelagic/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - pelagic
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - pelagic
 ```
 
 ## Phase Shift
@@ -195,7 +195,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Cards layout · transparent panel · keycap highlight · [Appearance](phase-shift/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - phase-shift
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - phase-shift
 ```
 
 ## Pocket Pet
@@ -205,7 +205,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Left layout · frosted panel · keycap highlight · [Appearance](pocket-pet/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - pocket-pet
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - pocket-pet
 ```
 
 ## Porcelain
@@ -215,7 +215,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Clean minimal layout · transparent panel · pill highlight · [Appearance](porcelain/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - porcelain
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - porcelain
 ```
 
 ## Quiet Frequency
@@ -225,7 +225,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Right layout · frosted panel · stripe highlight · [Appearance](quiet-frequency/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - quiet-frequency
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - quiet-frequency
 ```
 
 ## Redshift
@@ -235,7 +235,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Right layout · glass panel · reticle highlight · [Appearance](redshift/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - redshift
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - redshift
 ```
 
 ## ROOT
@@ -245,7 +245,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Cinematic layout · solid panel · cursor highlight · [Appearance](root/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - root
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - root
 ```
 
 ## Sundial
@@ -255,7 +255,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Left layout · frosted panel · slash highlight · [Appearance](sundial/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - sundial
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - sundial
 ```
 
 ## Sunferry
@@ -265,7 +265,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Bottom layout · glass panel · filled highlight · [Appearance](sunferry/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - sunferry
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - sunferry
 ```
 
 ## Tidal Vault
@@ -275,7 +275,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Editorial layout · glass panel · pill highlight · [Appearance](tidal-vault/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - tidal-vault
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - tidal-vault
 ```
 
 ## Undertow
@@ -285,7 +285,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Box layout · frosted panel · glow highlight · [Appearance](undertow/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - undertow
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - undertow
 ```
 
 ## Whiteout
@@ -295,7 +295,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Minimal layout · solid panel · stripe highlight · [Appearance](whiteout/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - whiteout
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - whiteout
 ```
 
 ## Witchlight
@@ -305,7 +305,7 @@ gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.ra
 Clean minimal layout · transparent panel · glow highlight · [Appearance](witchlight/appearance.conf)
 
 ```sh
-gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - witchlight
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - witchlight
 ```
 
 ## How the collection works

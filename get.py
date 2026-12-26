@@ -17,8 +17,6 @@ def git(directory, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
     cmd = ["git", "-c", "core.hooksPath=/dev/null", "-c", "http.followRedirects=false"]
-    if shutil.which("gh"):
-        cmd += ["-c", "credential.https://github.com.helper=!gh auth git-credential"]
     return subprocess.check_output([*cmd, *args], cwd=directory, env=env, timeout=180)
 
 

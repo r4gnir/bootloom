@@ -43,12 +43,14 @@ class GitHubInstallTests(unittest.TestCase):
         helper = script[start:script.index("\n}", start) + 2]
         old = dict(builtin=True, bootloader="grub", slug="aphelion",
                    install_command="./bootloom theme install aphelion")
-        cases = [old, dict(old, github_command="server command"), dict(old, install_command=""),
+        expected = github.install_command("aphelion")
+        cases = [old, dict(old, github_command="gh api repos/r4gnir/bootloom/contents/get.py"),
+                 dict(old, github_command=expected), dict(old, install_command=""),
                  dict(old, builtin=False), dict(old, slug="bad;command")]
         output = subprocess.check_output(
             ["node", "-e", helper + "\nconsole.log(JSON.stringify(" + json.dumps(cases) +
              ".map(githubThemeCommand)))"], text=True)
-        self.assertEqual(json.loads(output), [github.install_command("aphelion"), "server command", "", "", ""])
+        self.assertEqual(json.loads(output), [expected, expected, expected, "", "", ""])
 
     def test_url_fetches_only_the_requested_data_and_cleans_up(self):
         def check_install(cfg, opts, ask):
@@ -76,17 +78,17 @@ class GitHubInstallTests(unittest.TestCase):
                 self.assertEqual(cli.main(self.command), 1)
             install.assert_called_once()
 
-    def test_private_repository_uses_gh_with_fixed_repo_and_raw_content(self):
-        def fake_gh(args, stdout, timeout):
-            self.assertEqual(args, ["gh", "api", "--hostname", "github.com",
-                                    "repos/r4gnir/bootloom/contents/" + self.image + "?ref=main",
-                                    "-H", "Accept:application/vnd.github.raw"])
-            stdout.write(b"image")
-            return subprocess.CompletedProcess(args, 0)
-
+    def test_missing_file_fails_without_trying_github_cli(self):
         missing = urllib.error.HTTPError("url", 404, "Not Found", {}, None)
         with patch("urllib.request.OpenerDirector.open", side_effect=missing), \
-                patch("shutil.which", return_value="/usr/bin/gh"), patch("subprocess.run", side_effect=fake_gh):
+                patch("subprocess.run") as run:
+            with self.assertRaisesRegex(bundles.BundleError, "404"):
+                github._download(self.image, 5)
+            run.assert_not_called()
+
+    def test_download_enforces_size_limit(self):
+        self.overrides[self.image] = b"image"
+        with patch("urllib.request.OpenerDirector.open", self.response):
             self.assertEqual(github._download(self.image, 5), b"image")
             with self.assertRaises(bundles.BundleError):
                 github._download(self.image, 4)
