@@ -81,7 +81,7 @@ class GitHubInstallTests(unittest.TestCase):
             install.assert_called_once()
 
     def test_missing_file_fails_without_trying_github_cli(self):
-        missing = urllib.error.HTTPError("url", 404, "Not Found", {}, None)
+        missing = urllib.error.HTTPError("url", 404, "Not Found", {}, io.BytesIO())
         self.addCleanup(missing.close)
         with patch("urllib.request.OpenerDirector.open", side_effect=missing), \
                 patch("subprocess.run") as run:
