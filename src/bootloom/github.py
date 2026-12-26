@@ -40,8 +40,10 @@ def _download(path, limit):
         if exc.code != 404 or not shutil.which("gh"):
             raise bundles.BundleError(f"Cannot download {path} from GitHub: {exc}. Check repository access.") from exc
         with tempfile.TemporaryFile() as out:
+            # gh can apply a text transform to raw+json and reject binary PNGs.
+            # Request a byte stream so the wallpaper retains its exact checksum.
             res = subprocess.run(["gh", "api", "--hostname", "github.com", CONTENTS + path + "?ref=main",
-                                  "-H", ACCEPT], stdout=out, timeout=60)
+                                  "-H", "Accept:application/vnd.github.raw"], stdout=out, timeout=60)
             if res.returncode:
                 raise bundles.BundleError(f"Cannot download {path}. Check gh auth status and repository access.")
             out.seek(0)

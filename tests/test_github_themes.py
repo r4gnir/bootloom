@@ -80,7 +80,7 @@ class GitHubInstallTests(unittest.TestCase):
         def fake_gh(args, stdout, timeout):
             self.assertEqual(args, ["gh", "api", "--hostname", "github.com",
                                     "repos/r4gnir/bootloom/contents/" + self.image + "?ref=main",
-                                    "-H", "Accept:application/vnd.github.raw+json"])
+                                    "-H", "Accept:application/vnd.github.raw"])
             stdout.write(b"image")
             return subprocess.CompletedProcess(args, 0)
 
