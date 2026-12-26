@@ -18,8 +18,10 @@ class GrubCollection(unittest.TestCase):
         entries = bundles.list_local_themes(builtin_only=True)
         self.assertEqual(len(entries), 30)
         gallery = (bundles.repo_themes_dir() / "README.md").read_text(encoding="utf-8")
-        prefix = "curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- "
-        self.assertCountEqual([line for line in gallery.splitlines() if line.startswith("curl ")],
+        prefix = github.install_command("aphelion").removesuffix("aphelion")
+        self.assertIn("--proto =https", prefix)
+        self.assertIn(github.LAUNCHER_SHA256, prefix)
+        self.assertCountEqual([line for line in gallery.splitlines() if line.startswith("sh -c ")],
                               [prefix + item["slug"] for item in entries])
         self.assertNotIn("gh api", gallery)
         listing = io.StringIO()

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run from any directory with curl .../get.sh | sh -s -- THEME.
+# Legacy Python installer for existing setups. New installs use the release URL in themes/README.md.
 # Keep the call last so an incomplete script cannot start an installation.
 bootloom_start() {
     if ! command -v python3 >/dev/null 2>&1 || ! python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then

@@ -1,8 +1,10 @@
 # GRUB theme gallery
 
-Pick a theme and copy the command under its preview. Run it as your normal user in a Linux terminal. The [launcher](../get.sh) downloads the chosen design, its 4K wallpaper, fonts and icons, plus the Bootloom code needed for GRUB. It removes the temporary files when it finishes.
+Choose a design and copy the command under its preview into a Linux terminal. The [GRUB release](https://github.com/r4gnir/bootloom/releases/tag/grub-v2) installer downloads one verified package with the wallpaper, menu, fonts and icons for your screen. It chooses 720p, 1080p, 1440p or 4K. Append `--resolution 4k` to choose a size yourself.
 
-You need curl, Python 3.9+ and GRUB tools. You don’t need Git, GitHub CLI or a GitHub account. Check the [GRUB requirements and recovery steps](../docs/BOOTLOADERS.md#before-you-install). Append `--dry-run` to review the plan before changing boot files. See [installation options, checks and removal](../docs/CLI.md#install-a-grub-theme).
+You need curl, a shell, standard Linux utilities and [GRUB tools](../docs/BOOTLOADERS.md#before-you-install). No Python, Git, GitHub CLI or GitHub login is required. Run as your usual user. The command verifies the installer before it runs. Check the plan carefully when prompted. System changes need sudo. Append `--dry-run` to preview changes. For checks, removal or switching from a previous installer, see the [installation guide](../docs/CLI.md#from-any-directory).
+
+Prepare recovery media first. Run `doctor` before rebooting and `confirm` after a successful boot into your expected OS. Read the [backup and recovery guide](../packaging/README.md#recovery) before making changes.
 
 Each preview shows sample entries at 1280 × 720. Bootloom samples its [3840 × 2160 wallpaper](../artwork/README.md) and adjusts colors and transparency for the menu area. Your entries, resolution and final contrast can differ.
 
@@ -15,7 +17,7 @@ Each preview shows sample entries at 1280 × 720. Bootloom samples its [3840 × 
 Bottom layout · solid panel · slash highlight · [Appearance](aphelion/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- aphelion
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom aphelion
 ```
 
 ## Cherry Static
@@ -25,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · solid panel · outline highlight · [Appearance](cherry-static/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- cherry-static
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom cherry-static
 ```
 
 ## Departures
@@ -35,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · frosted panel · ticket highlight · [Appearance](departures/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- departures
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom departures
 ```
 
 ## Dialtone
@@ -45,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Rail layout · crt panel · cursor highlight · [Appearance](dialtone/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- dialtone
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom dialtone
 ```
 
 ## Familiar
@@ -55,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cinematic layout · shadow panel · bracket highlight · [Appearance](familiar/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- familiar
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom familiar
 ```
 
 ## Faultline
@@ -65,7 +67,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Blueprint layout · shadow panel · bracket highlight · [Appearance](faultline/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- faultline
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom faultline
 ```
 
 ## Glasshouse
@@ -75,7 +77,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · glass panel · gradient highlight · [Appearance](glasshouse/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- glasshouse
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom glasshouse
 ```
 
 ## Gold Vein
@@ -85,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Showcase layout · transparent panel · relic highlight · [Appearance](gold-vein/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- gold-vein
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom gold-vein
 ```
 
 ## Heartwood
@@ -95,7 +97,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Split layout · frosted panel · outline highlight · [Appearance](heartwood/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- heartwood
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom heartwood
 ```
 
 ## Ice Cube
@@ -105,7 +107,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · glass panel · pill highlight · [Appearance](ice-cube/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- ice-cube
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom ice-cube
 ```
 
 ## Keystroke
@@ -115,7 +117,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Rail layout · solid panel · keycap highlight · [Appearance](keystroke/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- keystroke
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom keystroke
 ```
 
 ## Longwave
@@ -125,7 +127,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Dock layout · frosted panel · gradient highlight · [Appearance](longwave/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- longwave
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom longwave
 ```
 
 ## Lunar Lounge
@@ -135,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Dock layout · glass panel · pill highlight · [Appearance](lunar-lounge/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- lunar-lounge
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom lunar-lounge
 ```
 
 ## Midnight Run
@@ -145,7 +147,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · crt panel · phosphor highlight · [Appearance](midnight-run/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- midnight-run
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom midnight-run
 ```
 
 ## Nocturne
@@ -155,7 +157,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cinematic layout · frosted panel · relic highlight · [Appearance](nocturne/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- nocturne
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom nocturne
 ```
 
 ## Orchard Line
@@ -165,7 +167,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · solid panel · ticket highlight · [Appearance](orchard-line/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- orchard-line
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom orchard-line
 ```
 
 ## Pale Blue
@@ -175,7 +177,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Clean minimal layout · transparent panel · reticle highlight · [Appearance](pale-blue/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- pale-blue
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom pale-blue
 ```
 
 ## Pelagic
@@ -185,7 +187,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Minimal layout · solid panel · underline highlight · [Appearance](pelagic/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- pelagic
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom pelagic
 ```
 
 ## Phase Shift
@@ -195,7 +197,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cards layout · transparent panel · keycap highlight · [Appearance](phase-shift/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- phase-shift
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom phase-shift
 ```
 
 ## Pocket Pet
@@ -205,7 +207,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · frosted panel · keycap highlight · [Appearance](pocket-pet/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- pocket-pet
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom pocket-pet
 ```
 
 ## Porcelain
@@ -215,7 +217,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Clean minimal layout · transparent panel · pill highlight · [Appearance](porcelain/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- porcelain
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom porcelain
 ```
 
 ## Quiet Frequency
@@ -225,7 +227,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · frosted panel · stripe highlight · [Appearance](quiet-frequency/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- quiet-frequency
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom quiet-frequency
 ```
 
 ## Redshift
@@ -235,7 +237,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · glass panel · reticle highlight · [Appearance](redshift/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- redshift
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom redshift
 ```
 
 ## ROOT
@@ -245,7 +247,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cinematic layout · solid panel · cursor highlight · [Appearance](root/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- root
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom root
 ```
 
 ## Sundial
@@ -255,7 +257,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · frosted panel · slash highlight · [Appearance](sundial/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- sundial
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom sundial
 ```
 
 ## Sunferry
@@ -265,7 +267,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Bottom layout · glass panel · filled highlight · [Appearance](sunferry/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- sunferry
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom sunferry
 ```
 
 ## Tidal Vault
@@ -275,7 +277,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Editorial layout · glass panel · pill highlight · [Appearance](tidal-vault/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- tidal-vault
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom tidal-vault
 ```
 
 ## Undertow
@@ -285,7 +287,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Box layout · frosted panel · glow highlight · [Appearance](undertow/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- undertow
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom undertow
 ```
 
 ## Whiteout
@@ -295,7 +297,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Minimal layout · solid panel · stripe highlight · [Appearance](whiteout/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- whiteout
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom whiteout
 ```
 
 ## Witchlight
@@ -305,7 +307,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Clean minimal layout · transparent panel · glow highlight · [Appearance](witchlight/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- witchlight
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom witchlight
 ```
 
 ## How the collection works

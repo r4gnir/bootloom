@@ -157,12 +157,14 @@ def verify(path, text=""):
     return f
 
 
-def make_pf2(ttf, size, out, bold=False, charset=CHARSET):
+def make_pf2(ttf, size, out, bold=False, charset=CHARSET, family=None):
     tool = find_mkfont()
     if not tool:
         raise FontError("grub-mkfont (grub2-mkfont) not found. Install your distro's GRUB tools "
                         "(Debian/Ubuntu/Mint: grub-common).")
     base = [tool, "-s", str(size), "-o", str(out)] + (["--bold"] if bold else [])
+    if family:
+        base.extend(["-n", family])
     last = ""
     for cmd in (base + ["-r", charset, str(ttf)], base + [str(ttf)]):
         res = subprocess.run(cmd, capture_output=True, text=True)

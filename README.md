@@ -32,7 +32,7 @@
 
 ## Quick start
 
-Bootloom runs on **Linux with Python 3.9+** and uses only the Python standard library. For GRUB previews, install `grub-mkfont` or `grub2-mkfont` from your distribution’s GRUB tools.
+On Linux you can install a prebuilt GRUB theme directly from GitHub or use Studio to design your own.
 
 ### Pick a GRUB theme
 
@@ -46,19 +46,19 @@ Bootloom runs on **Linux with Python 3.9+** and uses only the Python standard li
 
 [Browse all 30 GRUB themes](themes/README.md) and copy the command under any preview. Each design uses a different 4K wallpaper, automatic colors and a menu styled for the picture. You can also use **Studio → Themes → Built-in → Copy command**.
 
-For a direct GitHub install, you need curl, Python 3.9+ and the [GRUB tools](docs/BOOTLOADERS.md#before-you-install). You don’t need Git, GitHub CLI or a GitHub account. Run the command as your normal user from any directory. This example installs Lunar Lounge.
+Run this command as your usual user to install Lunar Lounge. You need curl, a shell, standard Linux utilities, [GRUB tools](docs/BOOTLOADERS.md#before-you-install) and administrator access. The gallery works without Python, Git, GitHub CLI or a GitHub account.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- lunar-lounge
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom lunar-lounge
 ```
 
-The [launcher](get.sh) checks Python, then the [installer](get.py) downloads the required files directly from GitHub without cloning the repository. Append `--dry-run` to check the plan. The installer asks for confirmation before applying changes.
+The command verifies the [release installer](packaging/README.md) before running it. It downloads one verified package for your screen, displays the plan and asks for confirmation. Keep recovery media handy. Bootloom retains a backup until you confirm a successful reboot. Append `--dry-run` to inspect the plan or `--resolution 4k` to choose a size. Use this same installer for [checks and removal](docs/CLI.md#from-any-directory).
 
 Already have a checkout? Use `./bootloom theme install lunar-lounge` offline or [download the theme by URL](docs/CLI.md#install-a-grub-theme). The [CLI guide](docs/CLI.md#install-a-grub-theme) also covers the reusable `bootloom` command, post-install checks and removal.
 
 ### Design your own
 
-Start Studio as your normal user from a writable copy of the project.
+Studio and the local CLI require Python 3.9+ and use the standard library. GRUB previews need `grub-mkfont` or `grub2-mkfont`. Start Studio as your usual user from a writable checkout.
 
 ```sh
 ./bootloom studio --port 8080 --no-open

@@ -4,6 +4,8 @@ A preview can target any supported backend. Installation requires evidence of th
 
 ## Tested configurations
 
+The following tests cover the full checkout installer. See the [gallery guide](../packaging/README.md) for the separate prebuilt GRUB installer.
+
 The following x86-64 UEFI configurations completed installation, a themed boot, a kernel update, a restart, an injected rollback and a boot after removal in disposable QEMU/KVM guests. These runs used Secure Boot off. They describe the tested combinations, without implying certification by the projects listed.
 
 | System | Bootloader | What the backend changes |
@@ -31,6 +33,7 @@ These results cover Linux guests. Physical firmware, Windows and BitLocker, dist
 3. Match the loader, configuration path and EFI partition to the system you actually booted. A protected ESP can make detection incomplete for an ordinary user. Stop if the target is missing, ambiguous or unexpected. Manual selection and an old installation record do not override conflicting evidence.
 4. Check the proposed backup, changes and regeneration commands. If the plan matches your system, run the gallery or **Review** command without `--dry-run` in a terminal with the required system permissions. Keep Studio unprivileged.
 5. Before rebooting, check the result with the [standalone doctor command](CLI.md#from-any-directory) or `./bootloom doctor` in a checkout. If validation or restoration fails, follow [Interrupted changes](#interrupted-changes).
+6. The prebuilt installer retains the previous menu and matching files. After a successful reboot into the intended OS, replace the theme name with `confirm` to release that snapshot. See [gallery recovery](../packaging/README.md#recovery).
 
 For rEFInd or Limine, `--esp` narrows the search to a detected, mounted ESP. For GRUB, Bootloom needs one matching configuration under `/boot/grub` or `/boot/grub2`, the configuration generator and `grub-script-check` or `grub2-script-check`.
 
@@ -67,6 +70,8 @@ See [Ubuntu's signed boot chain](https://documentation.ubuntu.com/security/secur
 - If an older installation predates the `.bootloom-output.json` file, Bootloom cannot verify ownership of the theme directory. Back up the installation and review removal with the original version before upgrading. Never fabricate the missing file.
 
 ## Interrupted changes
+
+If you installed a prebuilt theme from a GitHub release, use the [gallery recovery instructions](../packaging/README.md#recovery). The steps below apply to the Python installer.
 
 A power loss or failed rollback can leave a pending recovery record. **Stop before rebooting or attempting another installation.** Preserve the error, the current files and all backup copies.
 
