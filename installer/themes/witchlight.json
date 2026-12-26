@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/ascii-typography/witchlight.png": "ebd7c766999fd0acfae00d51b5dceb61aa775ce5a5b6b8d638e801c83bd13136",
+    "fonts/victor-mono/Bold.ttf": "4efe29edefdf765d14e9ccdb045918911613f2a33e26949194fa77d52db2f5cc",
+    "fonts/victor-mono/LICENSE": "09a2b8de67102a99a94a583510967e67b0e3848784ff8e818ab3a7a95c329767",
+    "fonts/victor-mono/Regular.ttf": "1af31bba86bd438a7aa5cd072db4e8ec9c36d20e2ed3f34e664b6a2bf37b3633",
+    "fonts/victor-mono/SOURCE.txt": "997e1dfccf2201d3a3e870bcdd6e444c0cac01942f248abd0c8bcde3acee1c66",
+    "themes/witchlight/appearance.conf": "35c5b0fa92e4ffd23f965c0477e5248ce03db2940e25f284656a0c09cc52662a",
+    "themes/witchlight/manifest.json": "c51b4bdd57964bb378c621b6f09ff73cadfcc3b0c999f9ec7e8120d5312d9d05"
+  },
+  "icons": "cyberpunk"
+}

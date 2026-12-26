@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/y2k/pocket-pet.png": "ae89cfcddad0d27359e2a49ed0e4ca3234fee41fa1824d01bb5dab7813eb857e",
+    "fonts/space-mono/Bold.ttf": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59",
+    "fonts/space-mono/LICENSE": "8e4ee42b2553e1e01504e61cb0d46d148cd8c9e5eacaa3622a7df2d4f2955b9f",
+    "fonts/space-mono/Regular.ttf": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18",
+    "fonts/space-mono/SOURCE.txt": "c1f75a7996b46a2bfd2cd074c88b2c6a46cdd9f40f637d58041902c0c0f80c6c",
+    "themes/pocket-pet/appearance.conf": "c590c3399f4786f7bdd983713b0ef03ccabbe4cc99689cd98e40bd1ea09f902f",
+    "themes/pocket-pet/manifest.json": "5cf9d3d3f134e7e265f6997ad63a3a250b6d4f001a80adf50f8e879705a571aa"
+  },
+  "icons": "catppuccin-pastel"
+}

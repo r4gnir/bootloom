@@ -1,0 +1,14 @@
+{
+  "files": {
+    "artwork/y2k/cherry-static.png": "3c014e3c7458d2d9e24cb10511dc5cb80bd9cc10ad8223a9ab726be05955539c",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "fonts/space-mono/Bold.ttf": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59",
+    "fonts/space-mono/LICENSE": "8e4ee42b2553e1e01504e61cb0d46d148cd8c9e5eacaa3622a7df2d4f2955b9f",
+    "fonts/space-mono/SOURCE.txt": "c1f75a7996b46a2bfd2cd074c88b2c6a46cdd9f40f637d58041902c0c0f80c6c",
+    "themes/cherry-static/appearance.conf": "1a986b6bde42aa61d4157ce26706c039eb68dfa18f9554b795eaf172ca8bdc0d",
+    "themes/cherry-static/manifest.json": "ab201b83fed0a22ecf38c42d3b49857350625b0bf4c1d06731360419cf7b176f"
+  },
+  "icons": null
+}

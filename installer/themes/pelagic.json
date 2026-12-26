@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/dot-matrix/pelagic.png": "7faf898d31f50de1e7c1f41fe4d806e7c46839cd3b8ac02928b9c19903938b1e",
+    "fonts/noto-sans/Bold.ttf": "3a08a47daa00cade516425c15c57615aef2fd418ec9811a7b9f465088f92cc05",
+    "fonts/noto-sans/LICENSE": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "fonts/noto-sans/Regular.ttf": "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5",
+    "fonts/noto-sans/SOURCE.txt": "c5dcc7908b321e17d5ace92829907d035e9664fe915d7fa34a37c23e672bef5d",
+    "themes/pelagic/appearance.conf": "9633b43b1a6b8803f09b9b052b64cbb880b0a1f9c87bd6bb1a0bbd269e549c0b",
+    "themes/pelagic/manifest.json": "f79230ad2a2158179007b50e49cc9cab20078e0437863bb0ec0d2b75bc51f36b"
+  },
+  "icons": "minimal-white"
+}

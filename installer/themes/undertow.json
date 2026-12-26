@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/woven-stripes-waves/undertow.png": "96f5fdc7cfd8c62d84408b69aea8479d206c74fca6eb635d028392b0f302318b",
+    "fonts/inter/Bold.otf": "00fd6f4691ee8884a33b46bf45851b341927c37c30064f558e1befb242971c49",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "themes/undertow/appearance.conf": "cd4c5f0b1c63cd836c761308e5a3ba57975d2e82664348e9fca07f6e0e2f2bb6",
+    "themes/undertow/manifest.json": "282cd384b744091ce75200d5c6f56f82d148502cbccd4b9c8b4cd8c6fa28bb08"
+  },
+  "icons": "refind-nord"
+}

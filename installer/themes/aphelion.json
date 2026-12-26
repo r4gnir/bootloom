@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/orbital-structures/aphelion.png": "bebe1c3f0c88d313b34237f81e5c403ade734756ffda6ddd91eb45ead76c5562",
+    "fonts/inter/Bold.otf": "00fd6f4691ee8884a33b46bf45851b341927c37c30064f558e1befb242971c49",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "themes/aphelion/appearance.conf": "254cda7236e7dc365c9be5479deff671895b4b74306560086876fe1f01bb9861",
+    "themes/aphelion/manifest.json": "462dd7419d2d1511b8c97e1330becb07282ff498f2a47d036153554520b87867"
+  },
+  "icons": null
+}

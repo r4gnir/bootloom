@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/neo-futuristic-architecture/glasshouse.png": "8017b290bb02424d88e001dc8967a8b2269c1f130a26495c29f77bb63a14f57e",
+    "fonts/inter/Bold.otf": "00fd6f4691ee8884a33b46bf45851b341927c37c30064f558e1befb242971c49",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "themes/glasshouse/appearance.conf": "6e5ea5e2149654fd6f8d797b7eaab19c0de0ebea1902138302dbb4fc43989467",
+    "themes/glasshouse/manifest.json": "918aac701007dd4d9f0458d93fa551f3ece7aec34a09982fc182e59c9e32a967"
+  },
+  "icons": "catppuccin-pastel"
+}

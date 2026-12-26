@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/solarpunk/sunferry.png": "54a7b65c93cc7b518f0e40e767ecbff1f67f309c3a80c920ddaf235179ab8901",
+    "fonts/noto-sans/Bold.ttf": "3a08a47daa00cade516425c15c57615aef2fd418ec9811a7b9f465088f92cc05",
+    "fonts/noto-sans/LICENSE": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "fonts/noto-sans/Regular.ttf": "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5",
+    "fonts/noto-sans/SOURCE.txt": "c5dcc7908b321e17d5ace92829907d035e9664fe915d7fa34a37c23e672bef5d",
+    "themes/sunferry/appearance.conf": "113a94d0ee47a202c3dee08c551ec7559df1f443eac14ee568674abe6e130eeb",
+    "themes/sunferry/manifest.json": "bafa3b2ba5f7545ef8288cc5db373db8d72a11006ad30429a03dfc2d140c9f8b"
+  },
+  "icons": "breeze"
+}

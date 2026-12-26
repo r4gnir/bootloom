@@ -4,6 +4,8 @@ Work on a feature branch. Keep runtime and tests on the Python 3.9+ standard lib
 
 Inside a disposable VM with networking disconnected, run `python3 -m unittest discover -s tests -v`, `./bootloom --version` and `sh -n install.sh`. Use temporary fake roots and fixture configurations for installation and Studio tests. Include GET /, GET /api/meta, token-protected POST /api/preview and a rejected request without a token for any Studio change. Record skipped binaries and tests in the pull request.
 
+After changing installer modules, theme settings or bundled assets, run `python3 tools/index_installer.py` and commit the updated checksums under `installer/` with the source changes. The public installer reads only the runtime list, the selected theme list and its icon list if needed. Tests check these lists against the source files.
+
 For visual changes, inspect small and large displays, legibility, keyboard focus and real GRUB output where possible. Separate mock-ups from verified VM screenshots. Report issues using synthetic configuration and sanitized output.
 
 Keep private artwork, local configurations and generated archives outside Git. Import themes into a fresh directory under `build/` for inspection. Before committing, review `git status --short` and `git diff --cached` and stage only intended paths. Ignore rules do not protect files already tracked.

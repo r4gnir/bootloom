@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/swiss-typography/root.png": "37830ad65bf4bb0c1285795813e05198a730c233d69f19d8b37fa99ee03c6223",
+    "fonts/dejavu-sans-mono/Bold.ttf": "3a3c502eeff669a231549e80df9f7c49de109bafe303170409e905d0b31a38fe",
+    "fonts/dejavu-sans-mono/LICENSE": "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93",
+    "fonts/dejavu-sans-mono/Regular.ttf": "c805f9436dbc268644c1d9584f01a601a653e028e08fd74b9b949f6cf8304d88",
+    "fonts/dejavu-sans-mono/SOURCE.txt": "95b42098c15b31955a0225ca217120ea87d709b3a0f97943e37c88b4405efd15",
+    "themes/root/appearance.conf": "8232274f24bda36f6e5de30837759db896eb15bb807647d4266d3ffa60cf7929",
+    "themes/root/manifest.json": "67c0a79fedfdf18733cc0587fe4f491efd97b4c91fb0551af8f1061691ee7587"
+  },
+  "icons": null
+}

@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/topographic-contours/faultline.png": "8735c9758fc1523c4b3665b9751aef4b1ab1dfd99c430f94b7337818e2ad145b",
+    "fonts/geist-mono/Bold.ttf": "325de0913317e63c9b0084d3f571c6d1c9279e776e9260c62be19e1c12d1be3c",
+    "fonts/geist-mono/LICENSE": "021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17",
+    "fonts/geist-mono/Regular.ttf": "5a0de4b3d54ab272f76a1d8c84b7fb24c67bbec6591d5300e61c7bc10094b6c8",
+    "fonts/geist-mono/SOURCE.txt": "a7e204d3cbd4151b9d3ebdd28801d2f3c2338f522b0d56f490d507c28b4ee3ed",
+    "themes/faultline/appearance.conf": "1a73fde1bcb9c70cd91194eaab9e12e373489bc40d64da802d000507a0b0f402",
+    "themes/faultline/manifest.json": "318ccdfe507e1c7512ba991c659035a6371ebad494b5190ba847ca92cbcbc260"
+  },
+  "icons": "minimal-white"
+}

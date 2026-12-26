@@ -463,6 +463,13 @@ def _copy_or_resize_png(src_path, dst_path, target_size=None, compress_level=9):
               compress_level=compress_level)
 
 
+def menu_icon_names(stems):
+    """Classes the GRUB renderer writes for this pack, including aliases."""
+    from . import iconpacks
+    return (set(GLYPHS) | set(iconpacks.OS_CLASSES) | set(iconpacks.CLASS_SYNONYMS)
+            | {path.stem for path in stems.values()})
+
+
 def write_icons(outdir, style, text, accent, badge_text, custom=None, base_dir=None, panel=None,
                 compress_level=9, only_names=None, icon_pack="builtin", target_size=None):
     """Write icons/<class>.png from a curated/downloaded pack or built-in vector generator."""
@@ -479,8 +486,7 @@ def write_icons(outdir, style, text, accent, badge_text, custom=None, base_dir=N
     quick = icon_pack in (None, "", "builtin", "auto")
     if quick:
         target_size = target_size or SIZE
-    names = set(GLYPHS) | set(iconpacks.OS_CLASSES) | set(iconpacks.CLASS_SYNONYMS)
-    names.update(path.stem for path in stems.values())
+    names = menu_icon_names(stems)
     cache = {}
     for name in sorted(names):
         if only_names is not None and name not in only_names:

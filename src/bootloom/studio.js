@@ -1786,11 +1786,9 @@ let themeSource = "github";
 
 function githubThemeCommand(item) {
   if (!item.builtin || item.bootloader !== "grub" || !item.install_command) return "";
-  // A refreshed page can still be connected to a server with the old
-  // authenticated command or only a local command.
-  if (item.github_command?.startsWith("curl ")) return item.github_command;
+  // An older server may still send a command that requires Git or GitHub CLI.
   if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.slug)) return "";
-  return `curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - ${item.slug}`;
+  return `curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- ${item.slug}`;
 }
 
 function themePreviewUrl(item) {
@@ -1940,7 +1938,7 @@ function renderThemesLibrary() {
     ${active.install_command ? `<div class="theme-install">
       <label>Install from
         <select id="themeSource">
-          ${githubCommand ? '<option value="github">GitHub · curl + Git</option>' : ""}
+          ${githubCommand ? '<option value="github">GitHub · curl</option>' : ""}
           <option value="local">Local checkout</option>
         </select>
       </label>

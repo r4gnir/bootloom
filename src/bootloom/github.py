@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import urllib.request
 
-from . import __version__, artwork, bundles, config, iconpacks
+from . import __version__, artwork, bundles
 
 GALLERY = "https://github.com/r4gnir/bootloom/tree/main/themes/"
 RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
@@ -16,7 +16,7 @@ RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
 def install_command(slug):
     if not bundles.SAFE_SLUG_RE.fullmatch(slug):
         raise ValueError("Invalid theme name")
-    return f"curl -fsSL {RAW}get.py | python3 -I - {slug}"
+    return f"curl -fsSL {RAW}get.sh | sh -s -- {slug}"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -66,41 +66,3 @@ def theme_source(target):
         wallpaper = folder / f"{slug}.png"
         wallpaper.write_bytes(data)
         yield slug, replace(cfg, wallpaper=str(wallpaper))
-
-
-def _fallback_paths(pack, filenames):
-    """Mirror the renderer's first match in catalog order using Git tree names only."""
-    packs = {name: {} for name in iconpacks.bundled_manifest()}
-    for filename in filenames:
-        parts = filename.split("/")
-        if len(parts) == 3 and parts[0] == "iconpacks" and parts[1] in packs and filename.endswith(".png"):
-            packs[parts[1]][Path(filename).stem.lower()] = filename
-    seen = set(packs[pack])
-    extra = set()
-    for name, icons in packs.items():
-        for stem, filename in icons.items():
-            if stem not in seen or (pack == "cyberpunk" and name == "minimal-white" and stem == "macosx"):
-                seen.add(stem)
-                extra.add(filename)
-                extra.update(f"iconpacks/{name}/{notice}" for notice in ("LICENSE", "SOURCE.txt"))
-    return sorted(extra)
-
-
-def asset_paths(slug, filenames=()):
-    """The standalone installer has fetched the appearance and catalogs, but no media."""
-    item = artwork.catalog().get(slug)
-    if not item or not item["folder"]:
-        raise bundles.BundleError("Unknown 4K wallpaper")
-    cfg = config.load(bundles.repo_themes_dir() / slug / "appearance.conf")
-    if cfg.wallpaper != "builtin:" + slug or cfg.icon_pack != "builtin" or cfg.icon_map:
-        raise bundles.BundleError("Invalid catalog design")
-    paths = [f"artwork/{item['folder']}/{slug}.png"]
-    for key in sorted({cfg.font, cfg.title_font} - {""}):
-        if not bundles.SAFE_SLUG_RE.fullmatch(key):
-            raise bundles.BundleError("Invalid catalog font")
-        paths.append("fonts/" + key)
-    if cfg.icon_style != "none" or cfg.layout == "split":
-        pack = iconpacks.style_pack(cfg.icon_pack, cfg.icon_style)
-        paths.append("iconpacks/" + pack)
-        paths.extend(_fallback_paths(pack, filenames))
-    return paths

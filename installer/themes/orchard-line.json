@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/solarpunk/orchard-line.png": "5d789b63a43c33724dceb664c8a6f755eb85e99db5c2aa2c89fe5581bbc40c5e",
+    "fonts/inter/Bold.otf": "00fd6f4691ee8884a33b46bf45851b341927c37c30064f558e1befb242971c49",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "themes/orchard-line/appearance.conf": "69408e8b36882f710ed4d3ac34712aa0cd1f24fc06b306a8422c31dda6eb454e",
+    "themes/orchard-line/manifest.json": "034ccd304a4907f499632f5e2498f27b122675a9a84ff07b8fcff74ba708d027"
+  },
+  "icons": "tela-color"
+}

@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/retro-futurism/midnight-run.png": "b3f16d045d43b8d2704207509042155a139c709399b91d13d33cbcac7e673b1d",
+    "fonts/ibm-plex-mono/Bold.ttf": "74e5eedcfa4596497d34e19023cabdabd3a8c852b903007a5654a59591a72ffb",
+    "fonts/ibm-plex-mono/LICENSE": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "fonts/ibm-plex-mono/Regular.ttf": "7c6fbddca4b700be918f5f6183d9bd4464fa427fe435f0b480d77fe2bb8c5a43",
+    "fonts/ibm-plex-mono/SOURCE.txt": "61c1039c374c0af6c32ab737645478fdfaef6c1c283b611a0029ca072947c8b3",
+    "themes/midnight-run/appearance.conf": "9ca35605410544677c34d64de3c96094819ec143a658a20ffa18eb80cc642f6e",
+    "themes/midnight-run/manifest.json": "582c752ebb75a9b3c9de3271d9ddd4ffaf3153ee5d9f6394d26e631716879af3"
+  },
+  "icons": "cyberpunk"
+}

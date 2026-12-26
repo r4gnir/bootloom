@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/parametricism/porcelain.png": "96793c57ef82b6ebbadceb85bbca5d7b5ae993c241919894b0d1e468a966b2da",
+    "fonts/inter/Bold.otf": "00fd6f4691ee8884a33b46bf45851b341927c37c30064f558e1befb242971c49",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "themes/porcelain/appearance.conf": "a06655e00a1fb49d9d8e819b2140861adc74762669ab35ffed6a8350e534759f",
+    "themes/porcelain/manifest.json": "04e1c7b69d9eff6dca75bfc8aa52ab43281ec04b4b6b5cef787d1eae30bad068"
+  },
+  "icons": "breeze"
+}

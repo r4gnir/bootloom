@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/neo-futuristic-architecture/tidal-vault.png": "8cec27886aaba84689c43fc7368bc29836613597ed82593bde39e94b48cbf9ac",
+    "fonts/inter/Bold.otf": "00fd6f4691ee8884a33b46bf45851b341927c37c30064f558e1befb242971c49",
+    "fonts/inter/LICENSE": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "fonts/inter/Regular.otf": "be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b",
+    "fonts/inter/SOURCE.txt": "880dabcfe84c7ccae84571481f8ce19802ed349ca87f7b6b9143942f6fbc08b5",
+    "themes/tidal-vault/appearance.conf": "fa243f7b537469fb2ddda1e8671eaccae5c9aa9c632b3cd76982c3b18a5c6bd6",
+    "themes/tidal-vault/manifest.json": "44546489a4b5845fb807765774e01c789ab586b7d2f116ac75cea09484151c8d"
+  },
+  "icons": "whitesur"
+}

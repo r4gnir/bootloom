@@ -1,0 +1,14 @@
+{
+  "files": {
+    "artwork/topographic-contours/gold-vein.png": "0df4ee5f45aeb9eb679f7aac75fc57e325bf3d669a406b73729b1a69eeaf3cdf",
+    "fonts/noto-sans/LICENSE": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "fonts/noto-sans/Regular.ttf": "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5",
+    "fonts/noto-sans/SOURCE.txt": "c5dcc7908b321e17d5ace92829907d035e9664fe915d7fa34a37c23e672bef5d",
+    "fonts/pirata-one/LICENSE": "e8ad3f3de5baeff6bac6e711d8c406e0a6b8a61d2944741532d8965d893a2681",
+    "fonts/pirata-one/Regular.ttf": "5347a2e155589ecf667d4b766613c8ee003edde9f83717fd24c09599a4b1ecc0",
+    "fonts/pirata-one/SOURCE.txt": "78e1eeb0815125b7ca4d93b20efc8c954b178e3918fe47830d96b7ef1a1402d6",
+    "themes/gold-vein/appearance.conf": "f87bd780c38aaf2ec3d3e918c6922f67c83e5ef48ee3e947c1872bf51f2e6221",
+    "themes/gold-vein/manifest.json": "5134144a23cd7bc28084d5bf70805c4c40872934e185a4a604e03000c8dd6ee4"
+  },
+  "icons": "minimal-white"
+}

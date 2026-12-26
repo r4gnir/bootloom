@@ -32,19 +32,27 @@ Choose a design in the [gallery](../themes/README.md) or in **Studio → Themes 
 
 ### From any directory
 
-You need curl, Python 3.9+, Git with sparse checkout support and your distribution’s GRUB tools. No GitHub account or GitHub CLI is required. Run the [installer](../get.py) as your usual user in a terminal. It asks for confirmation and uses sudo for privileged operations.
+You need curl, Python 3.9+ and your distribution’s GRUB tools. You don’t need Git, GitHub CLI or a GitHub account. Run the [launcher](../get.sh) as your usual user in a terminal. It asks for confirmation and uses sudo for privileged operations.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - sundial
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- sundial
 ```
 
-This runs code from the official Bootloom repository. Git fetches the latest `main` tree in a temporary directory, then downloads the installer, the chosen appearance, one wallpaper, the required fonts and any menu icons. Other themes and previews stay on GitHub. The installer checks the wallpaper against its catalog checksum, targets only GRUB and removes the temporary checkout on exit. It ignores any unrelated `theme.conf` in your current directory.
+This runs code from the official Bootloom repository. The [Python installer](../get.py) reads small lists of files and SHA-256 checksums from GitHub. It downloads the installer modules, the chosen appearance, one wallpaper, the required font faces and any menu icons directly over HTTPS. It verifies the files in a temporary directory and removes them when it exits. It never clones a repository or downloads other themes or previews. It ignores unrelated `theme.conf` files in your current directory.
 
 To check the installation before rebooting, replace the theme name with `doctor`. To remove the installed theme and restore the previous configuration, replace it with `uninstall`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - doctor
+curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- doctor
 ```
+
+### Troubleshooting the download
+
+- **Missing curl** — Install `curl` with your package manager first. Without curl your shell cannot download the launcher.
+- **Missing or outdated Python** — Check `python3 --version`. The launcher prints installation examples when Python 3.9+ is unavailable.
+- **Missing GRUB utilities** — Check the [GRUB requirements](BOOTLOADERS.md#before-you-install) and install your distribution’s tools. Confirm that you actually boot with GRUB.
+- **Network or checksum error** — Check access to `raw.githubusercontent.com`. Retry after a few minutes if GitHub is caching files from different updates. Never skip verification.
+- **Interrupted system changes** — Read the [recovery steps](BOOTLOADERS.md#interrupted-changes) before rebooting or retrying.
 
 ### Reuse the short command
 

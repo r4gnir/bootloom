@@ -1,0 +1,14 @@
+{
+  "files": {
+    "artwork/futuristic-engineering/nocturne.png": "88cb075db9bd8f782e177aca0320a4985e8c936b0a8a6ee24e06e88915c5a101",
+    "fonts/noto-sans/LICENSE": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+    "fonts/noto-sans/Regular.ttf": "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5",
+    "fonts/noto-sans/SOURCE.txt": "c5dcc7908b321e17d5ace92829907d035e9664fe915d7fa34a37c23e672bef5d",
+    "fonts/pirata-one/LICENSE": "e8ad3f3de5baeff6bac6e711d8c406e0a6b8a61d2944741532d8965d893a2681",
+    "fonts/pirata-one/Regular.ttf": "5347a2e155589ecf667d4b766613c8ee003edde9f83717fd24c09599a4b1ecc0",
+    "fonts/pirata-one/SOURCE.txt": "78e1eeb0815125b7ca4d93b20efc8c954b178e3918fe47830d96b7ef1a1402d6",
+    "themes/nocturne/appearance.conf": "c1e315f20bc0fd83f051e7a3ef5c8c969545e5b76c1c74483adc44f8781ebd9c",
+    "themes/nocturne/manifest.json": "cd65b8eca44da07fca6d112d50921525c05197f74b0e090769748e89884a4176"
+  },
+  "icons": null
+}

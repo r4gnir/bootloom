@@ -1,6 +1,7 @@
 """Shipped GRUB designs, Studio selections and the one-command installer."""
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import json
 from pathlib import Path
 import shlex
 import tempfile
@@ -17,7 +18,7 @@ class GrubCollection(unittest.TestCase):
         entries = bundles.list_local_themes(builtin_only=True)
         self.assertEqual(len(entries), 30)
         gallery = (bundles.repo_themes_dir() / "README.md").read_text(encoding="utf-8")
-        prefix = "curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.py | python3 -I - "
+        prefix = "curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- "
         self.assertCountEqual([line for line in gallery.splitlines() if line.startswith("curl ")],
                               [prefix + item["slug"] for item in entries])
         self.assertNotIn("gh api", gallery)
@@ -28,8 +29,6 @@ class GrubCollection(unittest.TestCase):
         with redirect_stdout(online):
             self.assertEqual(cli.main(["theme", "list", "--github"]), 0)
         styles, opacity, highlights, categories = set(), set(), set(), set()
-        icon_files = [p.relative_to(bundles.REPO_ROOT).as_posix()
-                      for p in (bundles.REPO_ROOT / "iconpacks").glob("*/*.png")]
         with tempfile.TemporaryDirectory() as tmp:
             for item in entries:
                 slug = item["slug"]
@@ -39,7 +38,9 @@ class GrubCollection(unittest.TestCase):
                     self.assertIn(command, listing.getvalue())
                     self.assertEqual(github.install_command(slug), prefix + slug)
                     self.assertIn(github.install_command(slug), online.getvalue())
-                    assets = github.asset_paths(slug, icon_files)
+                    index = bundles.REPO_ROOT / "installer" / "themes" / (slug + ".json")
+                    selection = json.loads(index.read_text(encoding="utf-8"))
+                    assets = selection["files"]
                     self.assertTrue(all((bundles.REPO_ROOT / p).exists() for p in assets))
                     self.assertEqual([p for p in assets if p.startswith("artwork/")],
                                      [artwork.image(slug).relative_to(bundles.REPO_ROOT).as_posix()])
@@ -47,7 +48,9 @@ class GrubCollection(unittest.TestCase):
                     self.assertEqual(pngio.png_size(item["dir"] / "preview.png"), (1280, 720))
                     cfg = bundles.apply_theme_entry(item, tmp)
                     if cfg.icon_style == "none" and cfg.layout != "split":
-                        self.assertFalse(any(p.startswith("iconpacks/") for p in assets))
+                        self.assertIsNone(selection["icons"])
+                    else:
+                        self.assertTrue(selection["icons"])
                     self.assertEqual((cfg.colors, cfg.mode, cfg.accent), ("auto", "auto", ""))
                     self.assertEqual(cfg.wallpaper, f"builtin:{slug}")
                     self.assertEqual(pngio.png_size(build.collect_wallpapers(cfg)[0]), (3840, 2160))

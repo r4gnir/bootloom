@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/neo-futuristic-architecture/redshift.png": "08fa2b637792d7e16098033cdb3973a11fa65b74a3f2e8be0bc1558744e1f9b1",
+    "fonts/geist-mono/Bold.ttf": "325de0913317e63c9b0084d3f571c6d1c9279e776e9260c62be19e1c12d1be3c",
+    "fonts/geist-mono/LICENSE": "021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17",
+    "fonts/geist-mono/Regular.ttf": "5a0de4b3d54ab272f76a1d8c84b7fb24c67bbec6591d5300e61c7bc10094b6c8",
+    "fonts/geist-mono/SOURCE.txt": "a7e204d3cbd4151b9d3ebdd28801d2f3c2338f522b0d56f490d507c28b4ee3ed",
+    "themes/redshift/appearance.conf": "d383cac1a0b57683c1f6afc6eb2017374b3a13d4d5a44f0f5a76db35767cd6dc",
+    "themes/redshift/manifest.json": "5e21584242988cf173fb4ddf064f2c374ab5e5bf8e32f66027f2e56a1c2a1011"
+  },
+  "icons": "minimal-white"
+}

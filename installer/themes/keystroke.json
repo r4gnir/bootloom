@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/futuristic-engineering/keystroke.png": "7c619bcf46d8fa834bd59e7895cd6b5aea109c802f49ee919fcbe1e509e264ab",
+    "fonts/jetbrains-mono/Bold.ttf": "253121aaa87732633cda149dca4256fa9584a16d97b9d7c7d94b8f26435058f6",
+    "fonts/jetbrains-mono/LICENSE": "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
+    "fonts/jetbrains-mono/Regular.ttf": "0ca830b4ec5ff8da6c25b98625575e6fcc60f0fa740015228b7c07c59604d433",
+    "fonts/jetbrains-mono/SOURCE.txt": "3b9625451513ca7f1db21e781e23ba846e97f891370faed23417dda706ec2d6d",
+    "themes/keystroke/appearance.conf": "d6a18128d644e67700e823f2ec4dece36380d10a01b75523726f580d2e2cb866",
+    "themes/keystroke/manifest.json": "5c8fd022907ab804df703ce1062ddee1a3073ecbb9fa8922e5d28493b65a6f8b"
+  },
+  "icons": null
+}

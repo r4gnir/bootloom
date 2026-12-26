@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/retro-futurism/pale-blue.png": "615cea28a2ab7900ec5c0182447a54a093401fafc6881d79193ea56f0d287f3f",
+    "fonts/fira-code/Bold.ttf": "6ea6702e0c6822df4ef6b6da231da8d368ac6b76895df75005b708c4a88662e1",
+    "fonts/fira-code/LICENSE": "1d41e10031ab125302780a05ec4c91d218e47db0c7e37cf315cce5e608cdc25c",
+    "fonts/fira-code/Regular.ttf": "bb7f3fc4bd68bbbb16b3bf204bc96d9ba7b4a1a6fc221bba49e2b2a03390e76c",
+    "fonts/fira-code/SOURCE.txt": "526690f390c832b8b9218fc8688bcc2b9c50d505e12f171dc0ec5a4fa01e0d28",
+    "themes/pale-blue/appearance.conf": "d8cd82ea76464b2eca16651cb31fe9fdad46c2551e1ac8d895cd4a6d401c8010",
+    "themes/pale-blue/manifest.json": "806b76958c16d128ff0346bee61134dabda381fbc2a132a2898afedecbeedd55"
+  },
+  "icons": null
+}

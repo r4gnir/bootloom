@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/bauhaus-geometry/phase-shift.png": "688fd6fc95bae5b6ba04526037fd6b062769015a7331bea8e2a81ec961e444d2",
+    "fonts/ubuntu/Bold.ttf": "679b5c1e09cab3156bb8ef529735f9382bf31ca7ac737382ab959297f8d82ad4",
+    "fonts/ubuntu/LICENSE": "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002",
+    "fonts/ubuntu/Regular.ttf": "3128df86a31805618436d0ae5651ba4285d0c9de0a39057d025f64ee33bceb64",
+    "fonts/ubuntu/SOURCE.txt": "32d70506f248ac7270221c3805cdf688a14bf5396312e51f0e39e30750ffa0d9",
+    "themes/phase-shift/appearance.conf": "24458b981a6d8ed4184522e15884ea85d1a7c0dc4f92d72152b0ab4f82dfde30",
+    "themes/phase-shift/manifest.json": "aaf5cd37ad497189742e4551cf97bb5fdf01592be9feb23bcbba046536fe2bbb"
+  },
+  "icons": "argon-mono"
+}

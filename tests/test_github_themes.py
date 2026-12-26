@@ -1,5 +1,6 @@
 """Exercise the GitHub install paths offline, with no real boot files."""
 from contextlib import redirect_stderr, redirect_stdout
+import errno
 import io
 import json
 from pathlib import Path
@@ -8,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import urllib.error
 
 from test_all import ROOT, bundles, installer, setUpModule
@@ -45,12 +46,13 @@ class GitHubInstallTests(unittest.TestCase):
                    install_command="./bootloom theme install aphelion")
         expected = github.install_command("aphelion")
         cases = [old, dict(old, github_command="gh api repos/r4gnir/bootloom/contents/get.py"),
+                 dict(old, github_command="curl old | python3 -I - aphelion"),
                  dict(old, github_command=expected), dict(old, install_command=""),
                  dict(old, builtin=False), dict(old, slug="bad;command")]
         output = subprocess.check_output(
             ["node", "-e", helper + "\nconsole.log(JSON.stringify(" + json.dumps(cases) +
              ".map(githubThemeCommand)))"], text=True)
-        self.assertEqual(json.loads(output), [expected, expected, expected, "", "", ""])
+        self.assertEqual(json.loads(output), [expected, expected, expected, expected, "", "", ""])
 
     def test_url_fetches_only_the_requested_data_and_cleans_up(self):
         def check_install(cfg, opts, ask):
@@ -80,6 +82,7 @@ class GitHubInstallTests(unittest.TestCase):
 
     def test_missing_file_fails_without_trying_github_cli(self):
         missing = urllib.error.HTTPError("url", 404, "Not Found", {}, None)
+        self.addCleanup(missing.close)
         with patch("urllib.request.OpenerDirector.open", side_effect=missing), \
                 patch("subprocess.run") as run:
             with self.assertRaisesRegex(bundles.BundleError, "404"):
@@ -111,37 +114,131 @@ class GitHubInstallTests(unittest.TestCase):
             self.assertFalse(self.urls)
             install.assert_not_called()
 
-    @unittest.skipUnless(shutil.which("git"), "Git unavailable")
-    def test_bootstrap_partial_download_excludes_unselected_blobs(self):
-        # A file:// origin exercises actual git-upload-pack filtering without network access.
-        origin = self.root / "origin"
-        origin.mkdir()
-        def git(*args):
-            return subprocess.check_output(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=origin)
-        git("init", "-q", "-b", "main", "--template=")
-        git("config", "uploadpack.allowFilter", "true")
-        git("config", "uploadpack.allowAnySHA1InWant", "true")
-        wanted = ["src/bootloom/cli.py", "helpers/bootloom-patch", "LICENSE", "THIRD_PARTY.md",
-                  "artwork/MANIFEST.tsv", "artwork/LICENSE", "fonts/MANIFEST.tsv", "iconpacks/MANIFEST.tsv",
-                  "themes/sundial/manifest.json", self.design, self.image, "fonts/inter/Regular.ttf",
-                  "fonts/space-mono/Bold.ttf"]
-        omitted = ["themes/sundial/preview.png", "themes/faultline/appearance.conf", "artwork/other.png",
-                   "fonts/ubuntu/Bold.ttf", "iconpacks/whitesur/linux.png"]
-        for filename in wanted + omitted:
-            target = origin / filename
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(filename)
-        git("add", ".")
-        git("-c", "user.name=Bootloom", "-c", "user.email=tests@example.invalid", "commit", "-qm", "fixture")
-        bootstrap = runpy.run_path(str(ROOT / "get.py"))
-        runtime = self.root / "runtime"
-        runtime.mkdir()
-        fetch = bootstrap["fetch_runtime"]
-        with patch.dict(fetch.__globals__, REPOSITORY=origin.as_uri()):
-            fetch(runtime, "sundial")
-            bootstrap["fetch_assets"](runtime, github.asset_paths("sundial"))
-        self.assertTrue(all((runtime / path).is_file() for path in wanted))
-        self.assertFalse(any((runtime / path).exists() for path in omitted))
-        missing = subprocess.check_output(["git", "rev-list", "--objects", "--missing=print", "HEAD"], cwd=runtime)
-        for filename in omitted:
-            self.assertIn(b"?" + git("rev-parse", "HEAD:" + filename).strip(), missing)
+
+class StandaloneInstallerTests(unittest.TestCase):
+    def setUp(self):
+        self.launcher = runpy.run_path(str(ROOT / "get.py"))
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+
+    def test_published_indexes_are_current_and_scoped(self):
+        builder = runpy.run_path(str(ROOT / "tools/index_installer.py"))
+        expected = dict(builder["indexes"]())
+        folder = ROOT / "installer"
+        self.assertEqual(set(expected), {p.relative_to(folder).as_posix() for p in folder.rglob("*.json")})
+        for name, data in expected.items():
+            self.assertEqual(json.loads((folder / name).read_text()), data,
+                             "Refresh checksums with python3 tools/index_installer.py")
+        self.launcher["validate_files"](expected["runtime.json"], self.launcher["RUNTIME"])
+        with patch.dict(self.launcher["theme_files"].__globals__, index=lambda path: expected[path + ".json"]):
+            for path in sorted(folder.glob("themes/*.json")):
+                slug = path.stem
+                files = self.launcher["theme_files"](slug)
+                self.assertEqual({p for p in files if p.startswith("themes/")},
+                                 {f"themes/{slug}/manifest.json", f"themes/{slug}/appearance.conf"})
+                self.assertEqual([p for p in files if p.startswith("artwork/")],
+                                 [artwork.image(slug).relative_to(ROOT).as_posix()])
+                self.assertFalse(any("preview" in name or ".git" in name for name in files))
+
+    def test_only_sundial_files_are_requested_over_https(self):
+        urls = []
+        prefix = self.launcher["PREFIX"]
+
+        class RawGitHub:
+            def __init__(self, host, timeout):
+                assert host == "raw.githubusercontent.com"
+
+            def request(self, method, url, headers):
+                assert method == "GET" and url.startswith(prefix)
+                self.path = url.removeprefix(prefix)
+                urls.append(self.path)
+
+            def getresponse(self):
+                response = io.BytesIO((ROOT / self.path).read_bytes())
+                response.status = 200
+                return response
+
+            def close(self):
+                pass
+
+        with patch("http.client.HTTPSConnection", RawGitHub), patch("subprocess.run") as process:
+            files = self.launcher["theme_files"]("sundial")
+            self.launcher["fetch"](self.root, files)
+            process.assert_not_called()
+        self.assertCountEqual(urls, ["installer/themes/sundial.json", *files])
+        self.assertEqual({p for p in files if p.endswith((".otf", ".ttf"))},
+                         {"fonts/inter/Regular.otf", "fonts/space-mono/Bold.ttf"})
+        self.assertFalse(any(p.startswith("iconpacks/") for p in files))
+        for name in files:
+            self.assertEqual((self.root / name).read_bytes(), (ROOT / name).read_bytes())
+
+    def test_rejects_unexpected_paths_or_corrupted_files(self):
+        error = self.launcher["DownloadError"]
+        select = self.launcher["theme_files"]
+        for path in ("../bad", "/etc/default/grub", "src/bootloom/cli.py", "themes/other/appearance.conf",
+                     "themes/sundial/preview.png", "artwork/../sundial.png"):
+            with patch.dict(select.__globals__, index=lambda _: {"files": {path: "0" * 64}}):
+                with self.assertRaisesRegex(error, "Invalid GitHub file"):
+                    select("sundial")
+        fetch = self.launcher["fetch"]
+        with patch.dict(fetch.__globals__, download=lambda *args: b"corrupt"):
+            with self.assertRaisesRegex(error, "Checksum mismatch.*Retry"):
+                fetch(self.root, {"LICENSE": "0" * 64})
+        self.assertFalse((self.root / "LICENSE").exists())
+
+    def test_http_failures_are_actionable(self):
+        for status, message in [(404, "Unknown theme"), (302, "HTTP 302"), (429, "Wait"), (503, "retry")]:
+            conn = MagicMock()
+            conn.getresponse.return_value.__enter__.return_value.status = status
+            with patch("time.sleep"), self.assertRaisesRegex(self.launcher["DownloadError"], message):
+                self.launcher["download"](conn, "installer/themes/missing.json", 100)
+        with patch("time.sleep"), self.assertRaisesRegex(self.launcher["DownloadError"], "DNS"):
+            conn = MagicMock()
+            conn.request.side_effect = TimeoutError("connection timed out")
+            self.launcher["download"](conn, "installer/runtime.json", 100)
+
+    def test_shell_reports_missing_python_curl_and_download_errors(self):
+        env = dict(PATH=str(self.root))
+        def check(message):
+            result = subprocess.run(["/bin/sh", str(ROOT / "get.sh"), "sundial"],
+                                    env=env, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(message, result.stderr)
+
+        check("sudo apt install python3")
+        python = self.root / "python3"
+        python.write_text("#!/bin/sh\nexit 1\n")
+        python.chmod(0o755)
+        check("Python 3.9")
+        python.write_text("#!/bin/sh\nexit 0\n")
+        check("Install curl")
+        curl = self.root / "curl"
+        curl.write_text("#!/bin/sh\necho partial; exit 22\n")
+        curl.chmod(0o755)
+        check("could not download the installer")
+
+    def test_missing_grub_tools_and_sudo_explain_fixes(self):
+        with patch("shutil.which", return_value=None), patch("http.client.HTTPSConnection") as connect:
+            with self.assertRaisesRegex(ValueError, "grub-mkfont.*Install"):
+                self.launcher["main"](["sundial"])
+            connect.assert_not_called()
+        args = cli.build_parser().parse_args(["theme", "install", "sundial"])
+        with patch("os.geteuid", return_value=1000), patch("shutil.which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "sudo is missing.*--dry-run"):
+                self.launcher["check_tools"](args, "sundial", cli.distro)
+        args.dry_run = True
+        with patch.object(cli.distro, "read_os_release", return_value="ID=ubuntu"), \
+                patch.object(cli.distro, "find_command", side_effect=["/usr/sbin/grub-mkconfig", None]):
+            with self.assertRaisesRegex(ValueError, "grub-script-check.*apt install"):
+                self.launcher["check_tools"](args, "sundial", cli.distro)
+
+    def test_installation_errors_preserve_useful_context(self):
+        failure = self.launcher["failure"]
+        self.assertIn("free space", failure(OSError(errno.ENOSPC, "No space left")))
+        self.assertIn("sudo -v", failure(subprocess.CalledProcessError(1, ["sudo", "-v"])))
+        self.assertIn("Install", failure(FileNotFoundError(errno.ENOENT, "Missing command", "sync")))
+        self.assertIn("mount", failure(OSError(errno.EROFS, "Read-only filesystem")))
+        message = failure(installer.InstallError("inspect the rollback record"))
+        self.assertIn("inspect the rollback record", message)
+        self.assertIn("before rebooting", message)

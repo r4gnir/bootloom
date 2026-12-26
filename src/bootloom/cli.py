@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from . import (__version__, artwork, bootloaders, build, bundles, colors, config, distro, fonts, iconpacks, icons,
-               github, installer, layouts, presets, preview, qemu_preview, studio, wallpapers)
+               github, installer, layouts, presets, wallpapers)
 
 HERE = Path(__file__).resolve().parent.parent.parent
 
@@ -185,6 +185,7 @@ def cmd_detect(args):
 
 
 def cmd_studio(args):
+    from . import studio
     studio.serve(conf_path=args.conf, port=args.port, open_browser=not args.no_open, root=args.root)
     return 0
 
@@ -227,6 +228,7 @@ def cmd_build(args):
 
 
 def cmd_preview(args):
+    from . import preview, qemu_preview
     cfg = load_cfg(args)
     with tempfile.TemporaryDirectory(prefix="bootloom-preview-") as tmp:
         tdir = Path(tmp) / "bootloom"
@@ -417,6 +419,7 @@ def cmd_icons(args):
 
 
 def cmd_export(args):
+    from . import preview
     cfg = load_cfg(args)
     meta = {
         "name": getattr(args, "name", "") or cfg.preset or Path(args.out).stem,
@@ -608,6 +611,7 @@ def build_parser():
 
 
 def main(argv=None):
+    from . import qemu_preview
     ap = build_parser()
     args = ap.parse_args(argv)
     if not getattr(args, "fn", None):

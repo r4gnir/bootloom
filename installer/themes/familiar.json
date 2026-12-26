@@ -1,0 +1,12 @@
+{
+  "files": {
+    "artwork/ascii-typography/familiar.png": "71fc1fbf74cbe04797d182d56606cd85b8a230fe93167fd2ec9e30a82f69cb4a",
+    "fonts/hack/Bold.ttf": "5bbf531eff7f8a0c2559c9a0656718e2828a012a9b1f60b5f54006d59a4de8d4",
+    "fonts/hack/LICENSE": "1f61bb7c790c59b4b0ecdf304628b94e42ae4c8020094a8c3da73381ab212623",
+    "fonts/hack/Regular.ttf": "15f55cc0c85a2988d2b4b3a8cdb5d77fdfbaf319e1bb5309d725db9818fb7125",
+    "fonts/hack/SOURCE.txt": "1a387da2c06b2bfacc38144df3c6818280e0167278ad68e254dcf256ed480f3d",
+    "themes/familiar/appearance.conf": "114172941c34c9cf25d5df143603ec9fa9ece0cec5b549a5ce560c5d60815772",
+    "themes/familiar/manifest.json": "cce3ab5bfd28e1217162cb617fef8d14fa603a0b23a8f29772ff92b1b4767c83"
+  },
+  "icons": null
+}
