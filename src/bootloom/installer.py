@@ -455,7 +455,6 @@ GRUB_D_SCRIPT = r'''#!/bin/sh
 # bootloom (generated, do not edit): theme helpers for grub.cfg.
 #  - makes the "Loading Linux ..." console show your wallpaper instead of a black box
 #  - picks one wallpaper variant at random when several were installed
-#  - adds Restart / Shutdown entries
 set -e
 . "$pkgdatadir/grub-mkconfig_lib"
 
@@ -521,17 +520,20 @@ cat << EOF
 ${CC:+set color_normal=${CC}/black}
 ${CC:+set color_highlight=black/light-gray}
 background_image -m stretch (\$root)${REL}/${BG}
-menuentry "Restart" --class restart --class tool {
+@POWER_ENTRIES@EOF
+'''
+
+
+POWER_ENTRIES = r'''menuentry "Restart" --class restart --class tool {
     reboot
 }
 menuentry "Shutdown" --class shutdown --class tool {
     halt
 }
-EOF
 '''
 
 
-def grub_d_script(family=None, *, resolution=None, timeout=None):
+def grub_d_script(family=None, *, resolution=None, timeout=None, power_entries=True):
     mode = "%dx%d,auto" % resolution if resolution else "auto"
     # Only correct a disabled menu for an explicit positive timeout. Leave
     # failure recovery, one-shot boots and inherited boot policy alone.
@@ -543,7 +545,8 @@ if [ "x${timeout}" = x0 -a "x${recordfail}" != x1 -a "x${boot_once}" != xtrue ];
   set timeout=%d
 fi
 EOF""" % timeout
-    return GRUB_D_SCRIPT.replace("@MODE@", mode).replace("@TIMEOUT@", override)
+    return (GRUB_D_SCRIPT.replace("@MODE@", mode).replace("@TIMEOUT@", override)
+            .replace("@POWER_ENTRIES@", POWER_ENTRIES if power_entries else ""))
 
 
 def hook_script(patcher=PATCHER):

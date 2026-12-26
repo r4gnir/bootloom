@@ -1788,7 +1788,7 @@ function githubThemeCommand(item) {
   if (!item.builtin || item.bootloader !== "grub" || !item.install_command) return "";
   // Keep the release URL pinned even when Studio is serving older theme metadata.
   if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.slug)) return "";
-  return `curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- ${item.slug}`;
+  return "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o \"$f\"; echo \"84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom " + item.slug;
 }
 
 function themePreviewUrl(item) {

@@ -388,12 +388,12 @@ def write_row_art(vdir, cfg, L, pal, compress_level=9):
 
 
 def build_grub(cfg, out, auto_res=(1920, 1080), log=print, want_rows=False, font_cache=None,
-               compress_level=9, only_icons=None, root="/"):
+               compress_level=9, only_icons=None, root="/", release_fonts=False):
     return publish(out, lambda stage: _render_grub(
-        cfg, stage, auto_res, log, want_rows, font_cache, compress_level, only_icons, root))
+        cfg, stage, auto_res, log, want_rows, font_cache, compress_level, only_icons, root, release_fonts))
 
 
-def _render_grub(cfg, out, auto_res, log, want_rows, font_cache, compress_level, only_icons, root):
+def _render_grub(cfg, out, auto_res, log, want_rows, font_cache, compress_level, only_icons, root, release_fonts=False):
     W, H = cfg.size(auto_res)
     warnings = []
     wallpapers = collect_wallpapers(cfg, auto_res)
@@ -402,6 +402,14 @@ def _render_grub(cfg, out, auto_res, log, want_rows, font_cache, compress_level,
     main_s, small_s, big_s = layouts.font_sizes(cfg, W, H)
 
     def _compile_font(ttf_path, size, dst_name, bold=False):
+        if release_fonts:
+            # Give redistributed subsets new family names. UFL 1.0 §2(c)
+            # retains the original family followed by "derivative X".
+            family = "Bootloom " + Path(dst_name).stem.title()
+            key = Path(ttf_path).parent.name
+            if key in ("ubuntu", "ubuntu-mono"):
+                family = fonts.bundled()[key]["family"] + " derivative " + family
+            return fonts.make_pf2(ttf_path, size, out / dst_name, bold=bold, family=family)
         return fonts.cached_pf2(ttf_path, size, out / dst_name, font_cache, bold=bold)
 
     try:

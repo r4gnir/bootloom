@@ -32,24 +32,26 @@ Choose a design in the [gallery](../themes/README.md) or in **Studio → Themes 
 
 ### From any directory
 
-Use the [prebuilt release](https://github.com/r4gnir/bootloom/releases/tag/grub-v1) from a Linux terminal as your usual user. It requires curl, a POSIX shell, standard GNU/Linux tools including tar, gzip and sha256sum, and your distribution’s GRUB tools. You can install without Python, Git, GitHub CLI, `grub-mkfont` or a GitHub account.
+Use the [prebuilt release](https://github.com/r4gnir/bootloom/releases/tag/grub-v2) from a Linux terminal as your usual user. It requires curl, a POSIX shell, standard GNU/Linux tools including tar, gzip, awk, flock and sha256sum, and your distribution’s GRUB tools. You can install without Python, Git, GitHub CLI, `grub-mkfont` or a GitHub account.
 
 ```sh
-curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- sundial
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom sundial
 ```
 
-The command runs a shell script from the release. It chooses the largest listed resolution that fits the detected display, with a 1080p fallback if detection fails. Append `--resolution 720p`, `--resolution 1080p`, `--resolution 1440p` or `--resolution 4k` to override. Use Studio for custom sizes. Check that the firmware supports the selected mode.
+The command checks the downloaded launcher against the SHA-256 digest in the gallery before running it. It chooses the largest listed resolution that fits the detected display, with a 1080p fallback if detection fails. Append `--resolution 720p`, `--resolution 1080p`, `--resolution 1440p` or `--resolution 4k` to override. Use Studio for custom sizes. Check that the firmware supports the selected mode.
 
-The script fetches one archive from the same release, checks its SHA-256 digest against the value embedded in the launcher and verifies the files before applying them. It asks for confirmation and uses sudo for privileged changes. A dry run may also need sudo to read protected settings. The gallery keeps your existing timeout and default entry.
+The script fetches one archive from the same release, checks its SHA-256 digest against the value embedded in the launcher and verifies the files before applying them. It requests sudo to run the privileged installation shell, then shows a plan before asking for confirmation. Never grant a passwordless shell for this. A dry run may also need sudo to read protected settings. The gallery keeps your existing timeout and default entry.
 
-Run `doctor` before rebooting. To switch designs, run the new design’s command. Use `uninstall --dry-run` to preview removal, then `uninstall` to restore the original settings and regenerate the menu.
+Prepare independent backups and recovery media first. Replace the final theme name with `doctor` before rebooting. After a successful reboot into the expected OS, use `confirm` to release the retained snapshot. If you need to undo the change, inspect `recover --dry-run` before using `recover`. See [recovery](../packaging/README.md#recovery).
+
+To switch designs, run the new design’s command. Use `uninstall --dry-run` to preview removal, then `uninstall` to restore the original settings and regenerate the menu.
 
 ```sh
-curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- doctor
-curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- uninstall --dry-run
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom doctor
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom uninstall --dry-run
 ```
 
-**Earlier installations** need the installer that owns the current settings. If you used the previous Python-based GitHub command, replace the theme name in that original command with `uninstall --dry-run`, then `uninstall`. For checkout installations use `./bootloom uninstall` from that checkout. Back up any local edits before switching.
+**Earlier installations** need the installer that owns the current settings. For grub-v1, read the [migration precautions](../packaging/README.md#migration) first. If you used the previous Python-based GitHub command, replace the theme name in that original command with `uninstall --dry-run`, then `uninstall`. For checkout installations use `./bootloom uninstall` from that checkout. Back up any local edits before switching.
 
 ### Troubleshooting the download
 
@@ -60,13 +62,19 @@ curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh |
 
 ### Reuse the launcher
 
-Download a copy to a new file, inspect it and run it with `sh`. Keep the same release for checks and removal.
+In a private directory, save a verified copy for offline checks or recovery. Inspect it before running it. Keep this version for the life of the installation.
 
 ```sh
-curl -fSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh -o bootloom-grub-v1.sh
-sh bootloom-grub-v1.sh list
-sh bootloom-grub-v1.sh sundial --dry-run
-sh bootloom-grub-v1.sh doctor
+curl -qfsSL --proto =https https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o bootloom-grub-v2.sh && echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  bootloom-grub-v2.sh" | sha256sum -c -
+```
+
+Continue only if verification reports `OK`. Run each action separately when needed.
+
+```sh
+sh bootloom-grub-v2.sh list
+sh bootloom-grub-v2.sh sundial --dry-run
+sh bootloom-grub-v2.sh doctor
+sh bootloom-grub-v2.sh recover --dry-run
 ```
 
 ### From an existing Bootloom checkout

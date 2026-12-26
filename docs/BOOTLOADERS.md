@@ -33,6 +33,7 @@ These results cover Linux guests. Physical firmware, Windows and BitLocker, dist
 3. Match the loader, configuration path and EFI partition to the system you actually booted. A protected ESP can make detection incomplete for an ordinary user. Stop if the target is missing, ambiguous or unexpected. Manual selection and an old installation record do not override conflicting evidence.
 4. Check the proposed backup, changes and regeneration commands. If the plan matches your system, run the gallery or **Review** command without `--dry-run` in a terminal with the required system permissions. Keep Studio unprivileged.
 5. Before rebooting, check the result with the [standalone doctor command](CLI.md#from-any-directory) or `./bootloom doctor` in a checkout. If validation or restoration fails, follow [Interrupted changes](#interrupted-changes).
+6. The prebuilt installer retains the previous menu and matching files. After a successful reboot into the intended OS, replace the theme name with `confirm` to release that snapshot. See [gallery recovery](../packaging/README.md#recovery).
 
 For rEFInd or Limine, `--esp` narrows the search to a detected, mounted ESP. For GRUB, Bootloom needs one matching configuration under `/boot/grub` or `/boot/grub2`, the configuration generator and `grub-script-check` or `grub2-script-check`.
 

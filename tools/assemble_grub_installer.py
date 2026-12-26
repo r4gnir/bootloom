@@ -12,18 +12,41 @@ from bootloom.github import GRUB_RELEASE
 
 
 def assemble(directory, source_url, names):
-    if not re.fullmatch(r"(?:https://|http://127\.0\.0\.1:\d+/|file:///)[a-zA-Z0-9_.~%:/-]+", source_url):
-        raise ValueError("Use an HTTPS URL, localhost test server or local package directory")
-    if not names:
-        raise ValueError("No packages to distribute")
+    return assemble_pinned(source_url, package_hashes(directory, names))
+
+
+def package_hashes(directory, names):
     checksums = []
     for name in sorted(names):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*-(?:720p|1080p|1440p|4k)\.tar\.gz", name):
             raise ValueError(f"Unexpected package name: {name}")
         checksums.append(f"{digest(directory / name)}  {name}")
+    return checksums
+
+
+def assemble_pinned(source_url, checksums):
+    if not re.fullmatch(r"(?:https://|http://127\.0\.0\.1:\d+/|file:///)[a-zA-Z0-9_.~%:/-]+", source_url):
+        raise ValueError("Use an HTTPS URL, localhost test server or local package directory")
+    if not checksums:
+        raise ValueError("No packages to distribute")
+    for line in checksums:
+        if not re.fullmatch(r"[0-9a-f]{64}  [a-z0-9][a-z0-9-]*-(?:720p|1080p|1440p|4k)\.tar\.gz", line):
+            raise ValueError(f"Unexpected package checksum: {line}")
     launcher = (ROOT / "packaging/get.sh.in").read_text(encoding="utf-8")
     body = (ROOT / "packaging/apply-grub.sh").read_text(encoding="utf-8")
-    return (launcher.replace("@CHECKSUMS@", "\n".join(checksums))
+    modes = []
+    auto = []
+    for key, (width, height) in SIZES.items():
+        extra = "2k|" if key == "1440p" else ""
+        mode = f"{width}x{height}"
+        modes.append(f"            {extra}{key}|{mode}) size={key}; mode={mode} ;;")
+        auto.insert(0, f' [ "$w" -ge {width} ] && [ "$h" -ge {height} ]; then echo {key}')
+    choose = "\n".join("        " + ("elif" if n else "if") + test for n, test in enumerate(auto))
+    for part in ("guard", "recovery"):
+        code = (ROOT / f"packaging/{part}.sh").read_text(encoding="utf-8")
+        body = body.replace(f"@{part.upper()}@", code.rstrip())
+    return (launcher.replace("@AUTOSIZE@", choose).replace("@MODES@", "\n".join(modes))
+            .replace("@CHECKSUMS@", "\n".join(checksums))
             .replace("@SOURCE_URL@", source_url.rstrip("/")).replace("@APPLY@", body.rstrip()))
 
 

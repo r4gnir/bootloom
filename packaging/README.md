@@ -1,64 +1,72 @@
 # Prebuilt GRUB themes
 
-The gallery installer here uses a POSIX shell and prebuilt archives. Python runs on the **build machine** to render the designs, select automatic colors, compile the PF2 fonts and create icon and panel images. The generated launcher contains the SHA-256 checksum of every package. It fetches exactly one archive for the requested design and display size, verifies it again in a private directory before extraction and checks the individual files.
+[Choose a theme](../themes/README.md) or open **Studio → Themes → Built-in → GitHub**. The command downloads the [grub-v2 launcher](https://github.com/r4gnir/bootloom/releases/tag/grub-v2) to a temporary file. It checks curl's exit status and the SHA-256 digest embedded in the command before executing the file. Trust the source of the command. A checksum cannot protect someone who copies a malicious replacement command.
 
-Use the commands in the [gallery](../themes/README.md) or **Studio → Themes → Built-in → GitHub**. Both point to [grub-v1](https://github.com/r4gnir/bootloom/releases/tag/grub-v1). See the [installation guide](../docs/CLI.md#from-any-directory) for options, checks and removal. The root `get.sh` and `get.py` remain available for people managing older Python installations.
+The launcher downloads one archive, checks its embedded digest, copies it to a private directory, verifies it again and checks the extracted files. Each package contains the rendered design, PF2 font subsets with new family names, a shell helper, and applicable notices. The [release manifest](grub-v2.sha256) records the package hashes. The launcher needs no Python, font compiler, Git, GitHub CLI or login.
 
-## Try a local dry run
+## Before changing GRUB
 
-From the project directory after building the packages, use these commands.
+1. Make an independent copy of the boot files. Prepare recovery media and make sure you can boot it. Verify the OS, mounted boot partition, active GRUB configuration, default entry and firmware display modes.
+2. Install curl, a POSIX shell, standard GNU/Linux utilities including tar, gzip, sha256sum, awk and flock, plus grub-mkconfig and grub-script-check or their grub2 equivalents. Use the [CLI guide](../docs/CLI.md#reuse-the-launcher) to save a verified launcher for offline recovery.
+3. Run the gallery command as your usual user with `--dry-run`. This downloads and verifies the package, checks the current menu and shows the proposed edits, backup paths and generator. The generator runs only during a real change. The installer chooses a fitting 720p, 1080p, 1440p or 4K package from framebuffer or DRM information. If detection fails it assumes 1080p. Use `--resolution 4k` or another listed size to override.
+4. Remove `--dry-run` to apply. A non-root user needs sudo for changes, `doctor` and inspection of protected files. The installer invokes `sudo -- /bin/sh -s` after verifying the package. This grants the installer shell full administrative access. Never give it passwordless access. Review the plan before answering the terminal prompt. `--yes` bypasses that prompt only.
+5. Run `doctor` and inspect the boot entries before restarting. After booting the expected OS successfully, run `confirm` to retire the retained snapshot. Replace the final theme name in the copied command with the action, or use a verified local launcher.
 
-```sh
-sh build/grub-release/get.sh list
-sh build/grub-release/get.sh lunar-lounge --resolution 1080p --dry-run
-```
+## What changes
 
-The generated script points at the local build directory. Reassemble it after moving packages. Curl can also read the local script and archive without a server.
+The installer requires one GRUB configuration under `/boot/grub` or `/boot/grub2`. It checks for conflicting loader evidence, unmounted boot paths declared in fstab, symlinks, competing installers and risky saved defaults on the filesystem that holds GRUB. It locks against parallel gallery operations. Firmware and shell configuration can be ambiguous. Verify the active target independently.
 
-```sh
-curl -fsSL "file://$PWD/build/grub-release/get.sh" | sh -s -- lunar-lounge --dry-run
-```
+It edits `/etc/default/grub`, installs `/etc/grub.d/41_bootloom`, places the theme under `themes/bootloom` in the GRUB directory and stages a new `grub.cfg` on that filesystem. The distribution's GRUB scripts run as root. Bootloom checks syntax, looks for OS boot commands or BLS entries with kernel files, checks theme and font references and compares entries, boot targets, default, timeout and serial terminals with the original. It adds no Restart or Shutdown entries. It refuses unexpected differences, including unrelated pending kernel changes. Resolve those separately first.
 
-To evaluate the installer, use a disposable Linux system with GRUB. The target needs curl, a POSIX shell, standard GNU/Linux utilities including tar, gzip and sha256sum, and `grub-mkconfig` and `grub-script-check` or their `grub2-` equivalents. Writing system files and inspecting protected settings require administrator privileges through sudo or an existing root shell. The gallery installer does not require Git, GitHub CLI, Python or grub-mkfont. Custom rendering in Studio still uses Python.
-
-- `--resolution auto` uses the framebuffer or the first connected DRM display. It selects a fitting size from 1280 × 720, 1920 × 1080, 2560 × 1440 and 3840 × 2160. If no size is reported, it uses 1080p. The firmware can support different modes from the desktop. Check the available modes before applying the theme.
-- Override automatic sizing with `--resolution 720p`, `1080p`, `1440p` (also `2k`) or `4k`. For exact nonstandard dimensions, render a custom theme in Studio. The prebuilt split layout uses a generic Linux emblem.
-- Without `--dry-run`, the installer asks for confirmation on the controlling terminal. `--yes` skips this confirmation. `doctor` verifies a managed installation. `uninstall --dry-run` previews removal. `uninstall` restores the prior defaults and regenerates the menu.
-- The installer targets the single GRUB configuration under `/boot/grub` or `/boot/grub2`. Check the active bootloader yourself. It cannot prove the active EFI boot path from every firmware. It refuses mixed ownership with the earlier Bootloom installer. Use the original uninstaller before migrating, and back up settings and custom assets first. The gallery installer does not implement entry renaming, hiding, password management or Python postprocessing hooks.
+Bootloom does not install boot code, change partitions or enroll firmware keys. Static checks cannot prove that a kernel, firmware mode or boot path will work. See the [bootloader guide](../docs/BOOTLOADERS.md).
 
 ## Recovery
 
-Read the [boot guide](../docs/BOOTLOADERS.md) and prepare independent recovery media before changing a bootloader. The installer preserves the existing timeout and default entry. It checks the staged menu before replacing `grub.cfg`. Its prior defaults, installed settings, file inventory, helper and attribution notices live in `/etc/bootloom/gallery`. If managed files change, the installer stops. Save the changes and compare them with the stored copies before proceeding.
+**If validation, installation or recovery fails, do not reboot until the menu and backups have been checked.** Save the error and preserve the current files and any staging directories. Avoid concurrent package updates. Keep independent backups even after a successful change.
 
-During a transaction, backups live under `/etc/bootloom/gallery-pending` and the directory recorded in its `boot-stage` file on the boot partition. If a failure or power loss leaves this marker, **do not reboot or install again**. Preserve both directories and the current files. Inspect the prior defaults, helper, theme and `grub.cfg.before` against their current versions with an administrator. Verify the restored configuration with the matching GRUB script checker. A pending directory can also mean that cleanup was interrupted after a successful change.
+| Location under `/etc/bootloom` | Purpose |
+| --- | --- |
+| `gallery` | Original defaults, installed settings, helper, selection, file inventory, checksums and notices. Edits to managed files or the original settings stop normal operations. |
+| `gallery-pending` | Checksummed snapshot of the immediately preceding menu, defaults, managed theme, helper and state when present. The installer flushes recovery data before changing live files. Handled failures attempt automatic rollback. |
+| `gallery-backup` | Snapshot retained after success. Switching again before confirmation preserves the earlier recovery point. |
+| `gallery-awaiting` | Linux boot ID from the latest change. Confirmation needs a different boot ID and your acknowledgement. The boot ID alone cannot tell which OS entry was used. |
+
+For a verified local launcher saved as `bootloom-grub-v2.sh`, inspect the recovery plan first.
+
+```sh
+sh bootloom-grub-v2.sh recover --dry-run
+```
+
+If the target and files are correct, save any newer edits separately and run `sh bootloom-grub-v2.sh recover`. Recovery verifies the snapshot and restores the saved files directly, including the previous menu. It prioritizes an interrupted transaction over the retained snapshot. It can overwrite intervening changes. Check for later kernel updates and confirm the referenced files are still present. Verify the result with your GRUB script checker and inspect the boot entries. A successful recovery retires the restored snapshot.
+
+If verification fails or the system cannot start, use trusted recovery media and mount the correct root and boot filesystems. Preserve the snapshot and its `inventory` for inspection. Compare the copies in `data/` with independent backups before manual repair. Get help from a distribution administrator if the target or files are unclear. Checksums detect corruption and accidental edits. Someone with root access can replace both the files and checksums.
+
+For normal removal use `uninstall --dry-run`, then `uninstall`. This restores the saved original defaults and regenerates the menu. Review the resulting entries. Confirm the boot after a successful restart, including after removal.
+
+## Migration
+
+Do not mix installers. Use the owning checkout or Python installer for older Python installations. The previous grub-v1 release lacks verified backups and may alter the default menu position. Before removing a v1 theme, save the current files and compare `/etc/bootloom/gallery/original` against an independent copy. Have an administrator check the original uninstaller and generated OS entries, default and timeout before rebooting. V2 refuses to take ownership of unverified v1 data.
 
 ## Rebuild and verify
 
-Use a Linux build host with Python 3.9+ and the GRUB font compiler. Build from the repository root. Archives stay under the ignored `build/` directory.
+Build with Python 3.9+ and the GRUB font compiler. The isolated tests use bubblewrap with user namespaces, BusyBox httpd, util-linux script and a Debian/Ubuntu-style GRUB generator and checker. The generator sees simulated devices and OS entries. The checkout, real boot files and host credentials stay outside the test filesystem.
 
 ```sh
-python3 tools/build_grub_release.py --jobs 4
-python3 tools/assemble_grub_installer.py
-python3 tools/test_prebuilt_grub.py --jobs 2
+python3 tools/build_grub_release.py --out build/packages-v2 --jobs 4
+python3 tools/test_prebuilt_grub.py --dir build/packages-v2 --jobs 3
 ```
 
-The last command needs working unprivileged user namespaces, bubblewrap, BusyBox with httpd, the util-linux `script` command and a Debian/Ubuntu-style `grub-mkconfig` and GRUB script checker. Each test serves the launcher and packages on its own private loopback network. Python orchestrates from outside. Inside, the test runs the actual curl pipeline and GRUB tools with synthetic devices, mount paths and operating-system entries. It also checks removal, switching, rollback, corrupt downloads, missing commands and the alternate GRUB2 names. Passing these checks does not certify a particular machine’s firmware or disk layout.
-
-## Release checks
-
-For a public build, set the same versioned release URL in `src/bootloom/github.py`, the Studio fallback in `studio.js`, and all gallery examples. Regenerate `installer/runtime.json` with `python3 tools/index_installer.py`. Assemble a separate launcher that points to the release, keeping the local launcher out of the upload.
+To prepare a new release, choose a fresh version in the release URL, package source notices and documentation. Generate the launcher and refresh the gallery, Studio fallback and checkout manifest before committing the release source.
 
 ```sh
-mkdir -p build/grub-v1
-python3 tools/assemble_grub_installer.py --github --output build/grub-v1/get.sh
-sh -n build/grub-v1/get.sh
-(cd build/grub-release && sha256sum -c SHA256SUMS)
+python3 tools/update_grub_gallery.py --dir build/packages-v2
+python3 tools/index_installer.py
+sh -n build/grub-v2/get.sh
+python3 -m unittest discover -s tests
 ```
 
-Stage the 120 archives, the release launcher, checksums and [corresponding sources](../THIRD_PARTY.md#gpl-source-access) in a draft. Verify the uploaded digests before publication. Keep the release tag tied to the source used to build it.
-
-After publication, run the public checks on a disposable Linux host with DNS and a CA bundle. This mode shares the network and mounts neither the checkout nor the local archives in the install environment. It uses the gallery commands in disposable terminals, answers the confirmation prompt and runs `doctor` after each install. The default covers every theme at all four resolutions. Use `--sizes 1080p` to test one size.
+Stage all 120 packages, the launcher, checksums and [corresponding sources](../THIRD_PARTY.md#gpl-source-access) in an immutable-release-enabled repository. Verify the draft digests and target commit before publishing. Then test every public command in a disposable terminal with automatic sizing and a follow-up health check. The public test shares the network and mounts no local packages or launcher.
 
 ```sh
-python3 tools/test_prebuilt_grub.py --github --jobs 3
+python3 tools/test_prebuilt_grub.py --github --jobs 4
 ```

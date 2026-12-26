@@ -42,13 +42,13 @@ def render(job):
     with TemporaryDirectory(dir=destination) as tmp:
         work = Path(tmp)
         theme = work / "theme"
-        result = build.build_grub(cfg, theme, root=tmp, compress_level=5, log=lambda *_: None)
+        result = build.build_grub(cfg, theme, root=tmp, release_fonts=True, compress_level=5, log=lambda *_: None)
         warnings = [w for w in result.warnings if "scaled/cropped" not in w]
         if warnings or pngio.png_size(theme / "background.png") != (width, height):
             raise ValueError(f"Check {name}: {warnings}")
         output.inspect_output(theme)
         # A stock GRUB menu needs only this shell snippet. No Python patcher or kernel hook.
-        script = installer.grub_d_script(resolution=(width, height))
+        script = installer.grub_d_script(resolution=(width, height), power_entries=False)
         (work / "41_bootloom").write_text(script, encoding="utf-8")
         for file in notices(slug):
             target = work / "notices" / file
@@ -56,11 +56,11 @@ def render(job):
             target.write_bytes((ROOT / file).read_bytes())
         (work / "notices/SOURCES.txt").write_text(
             "Bootloom GRUB theme " + slug + " at " + size + "\n"
-            "Fonts converted to GRUB PF2. Icons resized for this menu.\n"
+            "Fonts subset and renamed for GRUB PF2. Icons resized for this menu.\n"
             "Source, original artwork, icon sources and build instructions:\n"
-            "https://github.com/r4gnir/bootloom/tree/main/iconpacks/sources\n"
-            "https://github.com/r4gnir/bootloom/tree/main/tools\n"
-            "https://github.com/r4gnir/bootloom/tree/main/fonts\n", encoding="utf-8")
+            "https://github.com/r4gnir/bootloom/tree/grub-v2/iconpacks/sources\n"
+            "https://github.com/r4gnir/bootloom/tree/grub-v2/tools\n"
+            "https://github.com/r4gnir/bootloom/tree/grub-v2/fonts\n", encoding="utf-8")
         files = sorted(p for p in work.rglob("*") if p.is_file())
         sums = work / "FILES.sha256"
         sums.write_text("".join(f"{digest(p)}  {p.relative_to(work)}\n" for p in files), encoding="utf-8")

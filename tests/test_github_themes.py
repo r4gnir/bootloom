@@ -38,6 +38,64 @@ class GitHubInstallTests(unittest.TestCase):
             return io.BytesIO(self.overrides[path])
         return io.BytesIO((ROOT / path).read_bytes())
 
+    def test_public_launcher_matches_gallery_digest(self):
+        tool = runpy.run_path(str(ROOT / "tools/assemble_grub_installer.py"))
+        version = github.GRUB_RELEASE.rsplit("/", 1)[1]
+        hashes = (ROOT / "packaging" / (version + ".sha256")).read_text().splitlines()
+        slugs = [p.parent.name for p in (ROOT / "themes").glob("*/appearance.conf")]
+        self.assertCountEqual([line.split()[1] for line in hashes],
+                              [f"{slug}-{size}.tar.gz" for slug in slugs for size in tool["SIZES"]])
+        launcher = tool["assemble_pinned"](github.GRUB_RELEASE, hashes).encode()
+        self.assertEqual(hashlib.sha256(launcher).hexdigest(), github.LAUNCHER_SHA256)
+        for doc in ("README.md", "themes/README.md", "docs/CLI.md"):
+            text = (ROOT / doc).read_text()
+            self.assertIn(github.LAUNCHER_SHA256, text)
+            self.assertIn(github.GRUB_RELEASE + "/get.sh", text)
+
+    def test_launcher_rejects_failed_and_tampered_downloads(self):
+        marker = self.root / "ran"
+        payload = self.root / "script"
+        payload.write_text('#!/bin/sh\necho "$@" > "$MARKER"\n')
+        curl = self.root / "curl"
+        curl.write_text('#!/bin/sh\nfor dest do :; done\ncp "$PAYLOAD" "$dest"\nexit "$STATUS"\n')
+        curl.chmod(0o755)
+        correct = hashlib.sha256(payload.read_bytes()).hexdigest()
+        for digest, status, ok in [(correct, 22, False), ("a" * 64, 0, False), (correct, 0, True)]:
+            with patch.object(github, "LAUNCHER_SHA256", digest):
+                result = subprocess.run(["sh", "-c", github.install_command(self.slug) + " --dry-run"],
+                                        env=dict(PATH=f"{self.root}:/usr/bin:/bin", MARKER=str(marker),
+                                                 PAYLOAD=str(payload), STATUS=str(status)),
+                                        capture_output=True, text=True)
+            self.assertEqual(result.returncode == 0, ok, result.stderr)
+            self.assertEqual(marker.exists(), ok)
+        self.assertEqual(marker.read_text(), "sundial --dry-run\n")
+
+    def test_saved_defaults_use_the_filesystem_backing_grub(self):
+        mounts = self.root / "mounts"
+        settings = self.root / "grub"
+        snippets = self.root / "grub.d"
+        snippets.mkdir()
+        guard = (ROOT / "packaging/guard.sh").read_text().replace(
+            "/proc/mounts", str(mounts)).replace("/etc/default/grub.d", str(snippets))
+        check = 'fail() { echo "$*"; exit 1; }\nboot=/boot/grub\n' + guard + '\ncheck_saved_default "$1"'
+
+        def verify(device, config, unsafe):
+            settings.write_text(config + "\n")
+            mounts.write_text("/dev/disk / btrfs rw 0 0\n" + device)
+            result = subprocess.run(["sh", "-ec", check, "fixture", str(settings)], capture_output=True, text=True)
+            self.assertEqual(result.returncode != 0, unsafe, result.stderr)
+            if unsafe:
+                self.assertIn("Unsafe saved GRUB default", result.stdout)
+
+        for config in ('export GRUB_SAVEDEFAULT="true" # enabled', "GRUB_DEFAULT='saved'", "GRUB_SAVEDEFAULT=true;"):
+            verify("", config, True)
+            verify("/dev/mapper/volume /boot ext4 rw 0 0\n", config, True)
+            verify("/dev/dm-1 /boot/grub ext4 rw 0 0\n", config, True)
+            verify("/dev/disk2 /boot ext4 rw 0 0\n", config, False)
+        verify("", "# GRUB_SAVEDEFAULT=true\nGRUB_DEFAULT=0 # GRUB_DEFAULT=saved", False)
+        (snippets / "vendor.cfg").write_text('export GRUB_DEFAULT="saved"\n')
+        verify("", "GRUB_DEFAULT=0", True)
+
     def test_prebuilt_release_launcher_is_self_contained(self):
         slugs = sorted(p.parent.name for p in (ROOT / "themes").glob("*/appearance.conf"))
         expected = []
