@@ -32,37 +32,41 @@ Choose a design in the [gallery](../themes/README.md) or in **Studio → Themes 
 
 ### From any directory
 
-You need curl, Python 3.9+ and your distribution’s GRUB tools. You don’t need Git, GitHub CLI or a GitHub account. Run the [launcher](../get.sh) as your usual user in a terminal. It asks for confirmation and uses sudo for privileged operations.
+Use the [prebuilt release](https://github.com/r4gnir/bootloom/releases/tag/grub-v1) from a Linux terminal as your usual user. It requires curl, a POSIX shell, standard GNU/Linux tools including tar, gzip and sha256sum, and your distribution’s GRUB tools. You can install without Python, Git, GitHub CLI, `grub-mkfont` or a GitHub account.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- sundial
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- sundial
 ```
 
-This runs code from the official Bootloom repository. The [Python installer](../get.py) reads small lists of files and SHA-256 checksums from GitHub. It downloads the installer modules, the chosen appearance, one wallpaper, the required font faces and any menu icons directly over HTTPS. It verifies the files in a temporary directory and removes them when it exits. It never clones a repository or downloads other themes or previews. It ignores unrelated `theme.conf` files in your current directory.
+The command runs a shell script from the release. It chooses the largest listed resolution that fits the detected display, with a 1080p fallback if detection fails. Append `--resolution 720p`, `--resolution 1080p`, `--resolution 1440p` or `--resolution 4k` to override. Use Studio for custom sizes. Check that the firmware supports the selected mode.
 
-To check the installation before rebooting, replace the theme name with `doctor`. To remove the installed theme and restore the previous configuration, replace it with `uninstall`.
+The script fetches one archive from the same release, checks its SHA-256 digest against the value embedded in the launcher and verifies the files before applying them. It asks for confirmation and uses sudo for privileged changes. A dry run may also need sudo to read protected settings. The gallery keeps your existing timeout and default entry.
+
+Run `doctor` before rebooting. To switch designs, run the new design’s command. Use `uninstall --dry-run` to preview removal, then `uninstall` to restore the original settings and regenerate the menu.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- doctor
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- doctor
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- uninstall --dry-run
 ```
+
+**Earlier installations** need the installer that owns the current settings. If you used the previous Python-based GitHub command, replace the theme name in that original command with `uninstall --dry-run`, then `uninstall`. For checkout installations use `./bootloom uninstall` from that checkout. Back up any local edits before switching.
 
 ### Troubleshooting the download
 
-- **Missing curl** — Install `curl` with your package manager first. Without curl your shell cannot download the launcher.
-- **Missing or outdated Python** — Check `python3 --version`. The launcher prints installation examples when Python 3.9+ is unavailable.
-- **Missing GRUB utilities** — Check the [GRUB requirements](BOOTLOADERS.md#before-you-install) and install your distribution’s tools. Confirm that you actually boot with GRUB.
-- **Network or checksum error** — Check access to `raw.githubusercontent.com`. Retry after a few minutes if GitHub is caching files from different updates. Never skip verification.
-- **Interrupted system changes** — Read the [recovery steps](BOOTLOADERS.md#interrupted-changes) before rebooting or retrying.
+- Install missing utilities with your distribution’s package manager. The initial command needs `curl` to download the launcher.
+- Check the [GRUB requirements](BOOTLOADERS.md#before-you-install). Confirm that you boot with GRUB and have a single active configuration under `/boot/grub` or `/boot/grub2`.
+- For a network or checksum error, check access to GitHub release downloads and retry the complete command. Never skip verification.
+- If a change was interrupted, read the [gallery recovery instructions](../packaging/README.md#recovery) before rebooting or retrying.
 
-### Reuse the short command
+### Reuse the launcher
 
-To keep the launcher, save [get.py](../get.py) as `bootloom` in a directory on your PATH and make it executable. Choose an unused filename if you already have a Bootloom installation. This launcher supports the following commands and fetches the files it needs for each run.
+Download a copy to a new file, inspect it and run it with `sh`. Keep the same release for checks and removal.
 
 ```sh
-bootloom theme install sundial
-bootloom theme install https://github.com/r4gnir/bootloom/tree/main/themes/sundial
-bootloom doctor
-bootloom uninstall
+curl -fSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh -o bootloom-grub-v1.sh
+sh bootloom-grub-v1.sh list
+sh bootloom-grub-v1.sh sundial --dry-run
+sh bootloom-grub-v1.sh doctor
 ```
 
 ### From an existing Bootloom checkout

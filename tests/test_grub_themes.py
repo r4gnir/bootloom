@@ -18,7 +18,7 @@ class GrubCollection(unittest.TestCase):
         entries = bundles.list_local_themes(builtin_only=True)
         self.assertEqual(len(entries), 30)
         gallery = (bundles.repo_themes_dir() / "README.md").read_text(encoding="utf-8")
-        prefix = "curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- "
+        prefix = "curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- "
         self.assertCountEqual([line for line in gallery.splitlines() if line.startswith("curl ")],
                               [prefix + item["slug"] for item in entries])
         self.assertNotIn("gh api", gallery)

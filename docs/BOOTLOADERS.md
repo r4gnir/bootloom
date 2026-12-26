@@ -4,6 +4,8 @@ A preview can target any supported backend. Installation requires evidence of th
 
 ## Tested configurations
 
+The following tests cover the full checkout installer. See the [gallery guide](../packaging/README.md) for the separate prebuilt GRUB installer.
+
 The following x86-64 UEFI configurations completed installation, a themed boot, a kernel update, a restart, an injected rollback and a boot after removal in disposable QEMU/KVM guests. These runs used Secure Boot off. They describe the tested combinations, without implying certification by the projects listed.
 
 | System | Bootloader | What the backend changes |
@@ -67,6 +69,8 @@ See [Ubuntu's signed boot chain](https://documentation.ubuntu.com/security/secur
 - If an older installation predates the `.bootloom-output.json` file, Bootloom cannot verify ownership of the theme directory. Back up the installation and review removal with the original version before upgrading. Never fabricate the missing file.
 
 ## Interrupted changes
+
+If you installed a prebuilt theme from a GitHub release, use the [gallery recovery instructions](../packaging/README.md#recovery). The steps below apply to the Python installer.
 
 A power loss or failed rollback can leave a pending recovery record. **Stop before rebooting or attempting another installation.** Preserve the error, the current files and all backup copies.
 

@@ -9,6 +9,7 @@ import urllib.request
 
 from . import __version__, artwork, bundles
 
+GRUB_RELEASE = "https://github.com/r4gnir/bootloom/releases/download/grub-v1"
 GALLERY = "https://github.com/r4gnir/bootloom/tree/main/themes/"
 RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
 
@@ -16,7 +17,7 @@ RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
 def install_command(slug):
     if not bundles.SAFE_SLUG_RE.fullmatch(slug):
         raise ValueError("Invalid theme name")
-    return f"curl -fsSL {RAW}get.sh | sh -s -- {slug}"
+    return f"curl -fsSL {GRUB_RELEASE}/get.sh | sh -s -- {slug}"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

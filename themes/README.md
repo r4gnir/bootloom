@@ -1,8 +1,8 @@
 # GRUB theme gallery
 
-Pick a theme and copy the command under its preview. Run it as your normal user in a Linux terminal. The [launcher](../get.sh) downloads the chosen design, its 4K wallpaper, fonts and icons, plus the Bootloom code needed for GRUB. It removes the temporary files when it finishes.
+Choose a design and copy the command under its preview into a Linux terminal. The [GRUB release](https://github.com/r4gnir/bootloom/releases/tag/grub-v1) installer downloads one verified package with the wallpaper, menu, fonts and icons for your screen. It chooses 720p, 1080p, 1440p or 4K. Append `--resolution 4k` to choose a size yourself.
 
-You need curl, Python 3.9+ and GRUB tools. You don’t need Git, GitHub CLI or a GitHub account. Check the [GRUB requirements and recovery steps](../docs/BOOTLOADERS.md#before-you-install). Append `--dry-run` to review the plan before changing boot files. See [installation options, checks and removal](../docs/CLI.md#install-a-grub-theme).
+You need curl, a shell, standard Linux utilities and [GRUB tools](../docs/BOOTLOADERS.md#before-you-install). No Python, Git, GitHub CLI or GitHub login is required. Run as your usual user and confirm with sudo. Append `--dry-run` to preview changes. For checks, removal or switching from a previous installer, see the [installation guide](../docs/CLI.md#from-any-directory).
 
 Each preview shows sample entries at 1280 × 720. Bootloom samples its [3840 × 2160 wallpaper](../artwork/README.md) and adjusts colors and transparency for the menu area. Your entries, resolution and final contrast can differ.
 
@@ -15,7 +15,7 @@ Each preview shows sample entries at 1280 × 720. Bootloom samples its [3840 × 
 Bottom layout · solid panel · slash highlight · [Appearance](aphelion/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- aphelion
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- aphelion
 ```
 
 ## Cherry Static
@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · solid panel · outline highlight · [Appearance](cherry-static/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- cherry-static
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- cherry-static
 ```
 
 ## Departures
@@ -35,7 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · frosted panel · ticket highlight · [Appearance](departures/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- departures
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- departures
 ```
 
 ## Dialtone
@@ -45,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Rail layout · crt panel · cursor highlight · [Appearance](dialtone/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- dialtone
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- dialtone
 ```
 
 ## Familiar
@@ -55,7 +55,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cinematic layout · shadow panel · bracket highlight · [Appearance](familiar/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- familiar
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- familiar
 ```
 
 ## Faultline
@@ -65,7 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Blueprint layout · shadow panel · bracket highlight · [Appearance](faultline/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- faultline
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- faultline
 ```
 
 ## Glasshouse
@@ -75,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · glass panel · gradient highlight · [Appearance](glasshouse/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- glasshouse
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- glasshouse
 ```
 
 ## Gold Vein
@@ -85,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Showcase layout · transparent panel · relic highlight · [Appearance](gold-vein/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- gold-vein
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- gold-vein
 ```
 
 ## Heartwood
@@ -95,7 +95,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Split layout · frosted panel · outline highlight · [Appearance](heartwood/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- heartwood
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- heartwood
 ```
 
 ## Ice Cube
@@ -105,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · glass panel · pill highlight · [Appearance](ice-cube/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- ice-cube
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- ice-cube
 ```
 
 ## Keystroke
@@ -115,7 +115,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Rail layout · solid panel · keycap highlight · [Appearance](keystroke/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- keystroke
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- keystroke
 ```
 
 ## Longwave
@@ -125,7 +125,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Dock layout · frosted panel · gradient highlight · [Appearance](longwave/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- longwave
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- longwave
 ```
 
 ## Lunar Lounge
@@ -135,7 +135,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Dock layout · glass panel · pill highlight · [Appearance](lunar-lounge/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- lunar-lounge
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- lunar-lounge
 ```
 
 ## Midnight Run
@@ -145,7 +145,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · crt panel · phosphor highlight · [Appearance](midnight-run/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- midnight-run
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- midnight-run
 ```
 
 ## Nocturne
@@ -155,7 +155,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cinematic layout · frosted panel · relic highlight · [Appearance](nocturne/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- nocturne
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- nocturne
 ```
 
 ## Orchard Line
@@ -165,7 +165,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · solid panel · ticket highlight · [Appearance](orchard-line/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- orchard-line
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- orchard-line
 ```
 
 ## Pale Blue
@@ -175,7 +175,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Clean minimal layout · transparent panel · reticle highlight · [Appearance](pale-blue/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- pale-blue
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- pale-blue
 ```
 
 ## Pelagic
@@ -185,7 +185,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Minimal layout · solid panel · underline highlight · [Appearance](pelagic/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- pelagic
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- pelagic
 ```
 
 ## Phase Shift
@@ -195,7 +195,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cards layout · transparent panel · keycap highlight · [Appearance](phase-shift/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- phase-shift
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- phase-shift
 ```
 
 ## Pocket Pet
@@ -205,7 +205,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · frosted panel · keycap highlight · [Appearance](pocket-pet/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- pocket-pet
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- pocket-pet
 ```
 
 ## Porcelain
@@ -215,7 +215,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Clean minimal layout · transparent panel · pill highlight · [Appearance](porcelain/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- porcelain
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- porcelain
 ```
 
 ## Quiet Frequency
@@ -225,7 +225,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · frosted panel · stripe highlight · [Appearance](quiet-frequency/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- quiet-frequency
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- quiet-frequency
 ```
 
 ## Redshift
@@ -235,7 +235,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Right layout · glass panel · reticle highlight · [Appearance](redshift/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- redshift
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- redshift
 ```
 
 ## ROOT
@@ -245,7 +245,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Cinematic layout · solid panel · cursor highlight · [Appearance](root/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- root
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- root
 ```
 
 ## Sundial
@@ -255,7 +255,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Left layout · frosted panel · slash highlight · [Appearance](sundial/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- sundial
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- sundial
 ```
 
 ## Sunferry
@@ -265,7 +265,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Bottom layout · glass panel · filled highlight · [Appearance](sunferry/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- sunferry
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- sunferry
 ```
 
 ## Tidal Vault
@@ -275,7 +275,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Editorial layout · glass panel · pill highlight · [Appearance](tidal-vault/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- tidal-vault
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- tidal-vault
 ```
 
 ## Undertow
@@ -285,7 +285,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Box layout · frosted panel · glow highlight · [Appearance](undertow/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- undertow
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- undertow
 ```
 
 ## Whiteout
@@ -295,7 +295,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Minimal layout · solid panel · stripe highlight · [Appearance](whiteout/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- whiteout
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- whiteout
 ```
 
 ## Witchlight
@@ -305,7 +305,7 @@ curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s
 Clean minimal layout · transparent panel · glow highlight · [Appearance](witchlight/appearance.conf)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- witchlight
+curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- witchlight
 ```
 
 ## How the collection works

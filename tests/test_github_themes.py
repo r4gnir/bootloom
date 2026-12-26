@@ -1,12 +1,14 @@
 """Exercise the GitHub install paths offline, with no real boot files."""
 from contextlib import redirect_stderr, redirect_stdout
 import errno
+import hashlib
 import io
 import json
 from pathlib import Path
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
@@ -35,6 +37,27 @@ class GitHubInstallTests(unittest.TestCase):
         if path in self.overrides:
             return io.BytesIO(self.overrides[path])
         return io.BytesIO((ROOT / path).read_bytes())
+
+    def test_prebuilt_release_launcher_is_self_contained(self):
+        slugs = sorted(p.parent.name for p in (ROOT / "themes").glob("*/appearance.conf"))
+        expected = []
+        for slug in slugs:
+            for size in ("720p", "1080p", "1440p", "4k"):
+                name = f"{slug}-{size}.tar.gz"
+                data = name.encode()
+                (self.root / name).write_bytes(data)
+                expected.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
+        subprocess.run([sys.executable, str(ROOT / "tools/assemble_grub_installer.py"),
+                        "--dir", str(self.root), "--github"], check=True, capture_output=True)
+        script = self.root / "get.sh"
+        source = script.read_text()
+        self.assertIn("source_url='" + github.GRUB_RELEASE + "'", source)
+        self.assertNotIn("file:///", source)
+        self.assertNotIn("python", source.lower())
+        self.assertCountEqual(expected, [line for line in source.splitlines() if line.endswith(".tar.gz")])
+        subprocess.run(["sh", "-n", str(script)], check=True)
+        listed = subprocess.check_output(["sh", str(script), "list"], text=True)
+        self.assertEqual(listed.splitlines(), slugs)
 
     @unittest.skipUnless(shutil.which("node"), "Node unavailable")
     def test_studio_command_with_pre_upgrade_server(self):

@@ -1786,9 +1786,9 @@ let themeSource = "github";
 
 function githubThemeCommand(item) {
   if (!item.builtin || item.bootloader !== "grub" || !item.install_command) return "";
-  // An older server may still send a command that requires Git or GitHub CLI.
+  // Keep the release URL pinned even when Studio is serving older theme metadata.
   if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.slug)) return "";
-  return `curl -fsSL https://raw.githubusercontent.com/r4gnir/bootloom/main/get.sh | sh -s -- ${item.slug}`;
+  return `curl -fsSL https://github.com/r4gnir/bootloom/releases/download/grub-v1/get.sh | sh -s -- ${item.slug}`;
 }
 
 function themePreviewUrl(item) {
