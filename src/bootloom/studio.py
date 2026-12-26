@@ -16,14 +16,14 @@ import urllib.parse
 import webbrowser
 
 from . import (__version__, artwork, bootloaders, build, bundles, colors, config, cp437, distro, draw, fonts,
-               iconpacks, icons, installer, layouts, pngio, presets, preview, qemu_preview, scenes, wallpapers)
+               github, iconpacks, icons, installer, layouts, pngio, presets, preview, qemu_preview, scenes, wallpapers)
 from .bootloaders import limine as limine_mod
 from .bootloaders import refind as refind_mod
 
 UI_PATH = Path(__file__).resolve().parent / "studio_ui.html"
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=128)
 def _design_sample(kind, key):
     """Fixed catalog samples. No local files, font compiler or bootloader detection needed."""
     if kind == "wallpaper":
@@ -74,7 +74,8 @@ def _design_sample(kind, key):
         return path.read_bytes()
 
 
-def _themes_payload(base_dir):
+def _themes_payload(state):
+    flags = "" if state.conf_path == Path("theme.conf") else " --conf " + shlex.quote(str(state.conf_path))
     return [
         dict(
             slug=t["slug"], name=t["name"], author=t["author"], version=t["version"],
@@ -84,9 +85,13 @@ def _themes_payload(base_dir):
             icon_style=t["icon_style"], font=t["font"], bootloader=t["bootloader"],
             swatches=dict(t.get("swatches") or {}), tags=list(t.get("tags") or []),
             builtin=bool(t.get("builtin", False)), modified=t.get("modified", 0),
-            has_preview=bool(t.get("has_preview")),
+            has_preview=bool(t.get("has_preview")), preview_opacity=t.get("preview_opacity"),
+            install_command=(f"./bootloom theme install {t['slug']}{flags}"
+                             if t["builtin"] and t["bootloader"] == "grub" and str(state.root) == "/" else ""),
+            github_command=(github.install_command(t["slug"])
+                            if t["builtin"] and t["bootloader"] == "grub" and str(state.root) == "/" else ""),
         )
-        for t in bundles.list_local_themes(base_dir)
+        for t in bundles.list_local_themes(state.base_dir)
     ]
 
 
@@ -653,7 +658,7 @@ class StudioState:
             icon_packs=_icon_packs_payload(self.base_dir),
             icon_pack_categories=list(iconpacks.CATEGORIES),
             icon_pack_repos=[dict(key=k, **v) for k, v in iconpacks.REPOS.items()],
-            themes=_themes_payload(self.base_dir),
+            themes=_themes_payload(self),
             color_choices=list(colors.COLOR_CHOICES),
             presets={k: v["description"] for k, v in presets.STARTER_PACKS.items()},
             pack_specs={k: dict(v) for k, v in presets.STARTER_PACKS.items()},
@@ -662,7 +667,7 @@ class StudioState:
                 for k, v in colors.PRESETS.items()
             },
             fonts=[dict(key=k, family=v["family"], license=v["license"]) for k, v in sorted(fonts.bundled().items())],
-            builtin_wallpapers=[dict(key=key, title=item["title"])
+            builtin_wallpapers=[dict(key=key, title=item["title"], category=item["category"])
                                 for key, item in artwork.catalog().items()],
             local_wallpapers=_list_local_wallpapers(self.base_dir),
             wallpaper_repos=[dict(key=k, **v) for k, v in wallpapers.REPOS.items()],
@@ -842,7 +847,7 @@ def make_handler(state):
                     self._send_json({"error": str(e)}, 400)
                 return
             if parsed.path == "/api/themes":
-                self._send_json(dict(themes=_themes_payload(state.base_dir)))
+                self._send_json(dict(themes=_themes_payload(state)))
                 return
             if parsed.path == "/api/themes/preview":
                 qs = urllib.parse.parse_qs(parsed.query)
@@ -850,7 +855,7 @@ def make_handler(state):
                 if not bundles.SAFE_SLUG_RE.match(slug):
                     self._send_json({"error": "invalid theme slug"}, 400)
                     return
-                match = next((t for t in bundles.list_local_themes(state.base_dir) if t["slug"] == slug), None)
+                match = bundles.find_local_theme(slug, state.base_dir)
                 png_bytes = bundles.read_theme_preview_bytes(match) if match else None
                 if not png_bytes:
                     self._send_json({"error": "theme preview not found"}, 404)
@@ -858,7 +863,7 @@ def make_handler(state):
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(png_bytes)))
-                self.send_header("Cache-Control", "no-store")
+                self.send_header("Cache-Control", "private, max-age=3600" if match["builtin"] else "no-store")
                 self.end_headers()
                 self.wfile.write(png_bytes)
                 return
@@ -1031,7 +1036,7 @@ def make_handler(state):
                             manifest=manifest,
                             preview_b64=prev_b64,
                             conf_text=config.dump(imported_cfg),
-                            themes=_themes_payload(state.base_dir),
+                            themes=_themes_payload(state),
                             icon_packs=_icon_packs_payload(state.base_dir),
                             local_wallpapers=_list_local_wallpapers(state.base_dir),
                             checks=[
@@ -1053,7 +1058,7 @@ def make_handler(state):
                     saved = bundles.save_theme_to_library(cfg, bundles.writable_themes_dir(state.base_dir), metadata=meta, preview_png=cover)
                     self._send_json(dict(
                         theme={k: v for k, v in saved.items() if k not in ("dir", "conf_path", "archive_path")},
-                        themes=_themes_payload(state.base_dir),
+                        themes=_themes_payload(state),
                     ))
                     return
 
@@ -1061,7 +1066,7 @@ def make_handler(state):
                     slug = str(body.get("slug", "")).strip()
                     if not bundles.SAFE_SLUG_RE.match(slug):
                         raise ValueError("invalid theme slug")
-                    match = next((t for t in bundles.list_local_themes(state.base_dir) if t["slug"] == slug), None)
+                    match = bundles.find_local_theme(slug, state.base_dir)
                     if not match:
                         raise ValueError(f"theme '{slug}' not found")
                     applied = config.with_appearance(state.current_design(body), bundles.apply_theme_entry(match, state.base_dir))
@@ -1076,7 +1081,7 @@ def make_handler(state):
                 if parsed.path == "/api/themes/delete":
                     slug = str(body.get("slug", "")).strip()
                     bundles.delete_user_theme(slug, base_dir=state.base_dir)
-                    self._send_json(dict(themes=_themes_payload(state.base_dir)))
+                    self._send_json(dict(themes=_themes_payload(state)))
                     return
 
                 if parsed.path == "/api/iconpacks/download":

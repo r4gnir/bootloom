@@ -178,6 +178,7 @@
                 <button type="button" class="btn soft sm" id="nextWalls" aria-label="Next wallpapers">›</button>
               </div>
             </div>
+            <select id="wallCategory" aria-label="Wallpaper category"></select>
             <select id="builtinWallSelect"></select>
             <div class="grid-2" id="builtinWallGrid"></div>
           </section>
@@ -809,7 +810,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between">
         <div style="max-width:740px">
           <h1 class="hero">Themes</h1>
-          <p class="lead">Browse saved designs or import a <span class="mono">.bootloom</span> or <span class="mono">.zip</span> file. Apply opens the design in Designer. Your boot menu stays unchanged.</p>
+          <p class="lead">Select a GRUB theme to copy its install command or edit it in Designer. Browsing and editing leave your boot menu unchanged.</p>
         </div>
         <span class="status-tag info" id="themesCountBadge" style="width:auto;flex:none">0 themes</span>
       </div>
@@ -825,7 +826,7 @@
               <button type="button" class="seg-btn" data-theme-filter="dark" aria-pressed="false" style="flex:0 0 auto">Dark</button>
               <button type="button" class="seg-btn" data-theme-filter="light" aria-pressed="false" style="flex:0 0 auto">Light</button>
             </div>
-            <input type="search" class="themes-search" id="themesSearch" placeholder="Search name, palette, font, layout..." aria-label="Search themes">
+            <input type="search" class="themes-search" id="themesSearch" placeholder="Search themes, panels, highlights…" aria-label="Search themes">
           </div>
 
           <div class="card theme-spotlight" id="themeSpotlight" style="display:none" aria-label="Selected theme spotlight"></div>

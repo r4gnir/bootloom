@@ -25,16 +25,12 @@ These results cover Linux guests. Physical firmware, Windows and BitLocker, dist
 ## Before you install
 
 1. Make a backup of your current boot files and prepare recovery media that you know boots. Keep a working fallback entry and a visible timeout.
-2. Save the draft in Studio. This writes the local configuration and opens **Review**. Choose **View terminal steps** for commands specific to your bootloader and configuration file. If those steps are unavailable, resolve the warnings first. For a standard `theme.conf`, start with the following checks in another terminal in the project directory.
-
-```sh
-./bootloom detect
-./bootloom install --dry-run
-```
-
+2. Inspect the installation plan for your design. If you have a checkout, you can also run `./bootloom detect` there.
+   - **[GRUB gallery](../themes/README.md)** — Append `--dry-run` to the command you copied. The GitHub installer works from any directory. You can skip saving a draft.
+   - **Custom design** — Save the draft in Studio and choose **Review → View terminal steps** for commands specific to your bootloader and configuration file. Resolve any warnings that block those steps. For a standard `theme.conf`, run `./bootloom install --dry-run`.
 3. Match the loader, configuration path and EFI partition to the system you actually booted. A protected ESP can make detection incomplete for an ordinary user. Stop if the target is missing, ambiguous or unexpected. Manual selection and an old installation record do not override conflicting evidence.
-4. Check the proposed backup, changes and regeneration commands. Only after checking the plan, use the installation command shown in Studio’s **Review** screen in a terminal with the required system permissions. Keep Studio unprivileged.
-5. Inspect the result with `./bootloom doctor` before rebooting. If validation or restoration fails, follow [Interrupted changes](#interrupted-changes).
+4. Check the proposed backup, changes and regeneration commands. If the plan matches your system, run the gallery or **Review** command without `--dry-run` in a terminal with the required system permissions. Keep Studio unprivileged.
+5. Before rebooting, check the result with the [standalone doctor command](CLI.md#from-any-directory) or `./bootloom doctor` in a checkout. If validation or restoration fails, follow [Interrupted changes](#interrupted-changes).
 
 For rEFInd or Limine, `--esp` narrows the search to a detected, mounted ESP. For GRUB, Bootloom needs one matching configuration under `/boot/grub` or `/boot/grub2`, the configuration generator and `grub-script-check` or `grub2-script-check`.
 

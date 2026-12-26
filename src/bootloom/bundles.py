@@ -455,16 +455,73 @@ def parse_theme_manifest(text):
     return manifest
 
 
-def read_theme_manifest(theme_dir, builtin=False):
-    """Read manifest.json + theme.conf metadata from an unpacked theme directory."""
+def _read_theme_dir(theme_dir, builtin):
     tdir = Path(theme_dir)
     mp = tdir / "manifest.json"
+    if builtin and (tdir.is_symlink() or mp.is_symlink()):
+        raise BundleError("linked catalog entry")
     man = parse_theme_manifest(mp.read_text(encoding="utf-8")) if mp.is_file() else {}
-    cfg = _read_design((tdir / _conf_name(man)).read_text(encoding="utf-8"), tdir, man)
-    return _build_theme_entry(
+    conf = tdir / _conf_name(man)
+    if builtin and (conf.is_symlink() or (tdir / "preview.png").is_symlink()):
+        raise BundleError("linked catalog file")
+    cfg = _read_design(conf.read_text(encoding="utf-8"), tdir, man)
+    entry = _build_theme_entry(
         cfg, man, tdir.name, (tdir / "preview.png").is_file(),
         builtin=builtin, dir_path=tdir,
     )
+    if builtin and man.get("bootloader") == "grub" and man.get("format_version") == 3:
+        # Shipped themes reference the shared artwork directly. Imported archives
+        # still have to contain all their own assets and never acquire this flag.
+        if (entry["slug"] != tdir.name or cfg.wallpaper != "builtin:" + tdir.name
+                or not artwork.catalog().get(tdir.name, {}).get("folder")
+                or cfg.icon_map or cfg.icon_pack != "builtin"
+                or cfg.font not in fonts.bundled() or (cfg.title_font and cfg.title_font not in fonts.bundled())):
+            raise BundleError("invalid GRUB catalog assets")
+        entry["bootloader"] = "grub"
+        if entry["has_preview"]:
+            entry["modified"] = (tdir / "preview.png").stat().st_mtime
+        if man.get("preview_mode") in ("light", "dark"):
+            entry["mode"] = man["preview_mode"]
+        entry["preview_opacity"] = man.get("preview_opacity")
+    return entry, cfg
+
+
+def read_theme_manifest(theme_dir, builtin=False):
+    """Read metadata from an unpacked theme directory."""
+    return _read_theme_dir(theme_dir, builtin)[0]
+
+
+def find_local_theme(slug, base_dir=None):
+    """Look up a gallery card without scanning every archive for each thumbnail."""
+    if not SAFE_SLUG_RE.fullmatch(slug):
+        return None
+    folder = repo_themes_dir() / slug
+    if (folder / "appearance.conf").is_file():
+        try:
+            entry = read_theme_manifest(folder, builtin=True)
+            if entry["slug"] == slug:
+                return entry
+        except (config.ConfigError, BundleError, OSError, UnicodeDecodeError):
+            pass
+    return next((t for t in list_local_themes(base_dir) if t["slug"] == slug), None)
+
+
+def read_grub_appearance(folder):
+    """Validate a catalog design before resolving its wallpaper."""
+    entry, cfg = _read_theme_dir(folder, builtin=True)
+    if entry["bootloader"] != "grub":
+        raise BundleError("Not a shipped GRUB theme")
+    return cfg
+
+
+def grub_theme(slug):
+    """Resolve a shipped appearance by exact key, independent of personal libraries."""
+    root = repo_themes_dir()
+    if not SAFE_SLUG_RE.fullmatch(slug) or root.is_symlink() or not (root / slug).is_dir():
+        raise BundleError("Unknown GRUB theme. Run ./bootloom theme list to see the collection.")
+    cfg = read_grub_appearance(root / slug)
+    artwork.image(slug)
+    return cfg
 
 
 def read_theme_archive_manifest(zip_path, builtin=False):
@@ -515,12 +572,14 @@ def read_theme_preview_bytes(theme_entry):
     return None
 
 
-def list_local_themes(base_dir=None):
+def list_local_themes(base_dir=None, *, builtin_only=False):
     """List repo prebuilt themes plus user XDG and optional <base_dir>/themes libraries."""
     found = {}
-    roots = [(repo_themes_dir(), True), (user_themes_dir(), False)]
-    if base_dir is not None:
-        roots.append((Path(base_dir) / "themes", False))
+    roots = [(repo_themes_dir(), True)]
+    if not builtin_only:
+        roots.append((user_themes_dir(), False))
+        if base_dir is not None:
+            roots.append((Path(base_dir) / "themes", False))
 
     seen_roots = set()
     for root, is_builtin in roots:
@@ -676,6 +735,8 @@ def apply_imported_theme_assets(src_dir, imported_cfg, dest_base_dir):
 
 def apply_theme_entry(theme_entry, dest_base_dir):
     """Apply either an unpacked directory theme or a packed .bootloom/.zip archive into dest_base_dir."""
+    if theme_entry.get("builtin") and theme_entry.get("bootloader") == "grub":
+        return replace(grub_theme(theme_entry["slug"]), base_dir=Path(dest_base_dir))
     if theme_entry.get("archive_path"):
         with tempfile.TemporaryDirectory(prefix="bootloom-apply-") as tmp:
             exdir = Path(tmp) / "unpacked"

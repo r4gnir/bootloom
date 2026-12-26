@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Dialtone",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A reverse-video cursor and monitor bezel sit across from the desk terminal.",
+  "tags": [
+    "Retro-futurism",
+    "receiver",
+    "cursor"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 99,
+  "swatches": {
+    "panel": "#150E09",
+    "text": "#F3EFED",
+    "dim": "#D3CBC5",
+    "accent": "#F08D4C",
+    "sel": "#824117"
+  }
+}

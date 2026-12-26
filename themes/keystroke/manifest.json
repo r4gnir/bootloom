@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Keystroke",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "The right column echoes the raised switch at the center of the keyboard.",
+  "tags": [
+    "Futuristic Engineering",
+    "none",
+    "keycap"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 97,
+  "swatches": {
+    "panel": "#150F09",
+    "text": "#F3EFED",
+    "dim": "#D3CBC5",
+    "accent": "#F0944C",
+    "sel": "#824617"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Glasshouse",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Soft glass picks up the canopy light while the elevated track stays visible.",
+  "tags": [
+    "Neo-Futuristic Architecture",
+    "none",
+    "gradient"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 91,
+  "swatches": {
+    "panel": "#090A15",
+    "text": "#EDEDF3",
+    "dim": "#C5C6D3",
+    "accent": "#6974F2",
+    "sel": "#172082"
+  }
+}

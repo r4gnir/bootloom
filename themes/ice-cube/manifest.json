@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Ice Cube",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A translucent menu and rounded selection sit beside the smiling monitor.",
+  "tags": [
+    "Y2K",
+    "none",
+    "pill"
+  ],
+  "preview_mode": "light",
+  "preview_opacity": 90,
+  "swatches": {
+    "panel": "#E4F5F6",
+    "text": "#112222",
+    "dim": "#365859",
+    "accent": "#097277",
+    "sel": "#B6EAED"
+  }
+}

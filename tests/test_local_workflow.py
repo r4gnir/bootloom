@@ -242,7 +242,7 @@ class LocalWorkflow(unittest.TestCase):
 
         html = request("/")
         for control in ("longMenu", "dropzone", "fileUpload", "btnChooseWall", "wallCollectionLabel",
-                        "builtinWallSelect", "builtinWallGrid", "prevWalls", "nextWalls",
+                        "wallCategory", "builtinWallSelect", "builtinWallGrid", "prevWalls", "nextWalls",
                         "repoSelect", "btnBrowseWalls", "wallSearch", "pngOnly", "wallGrid"):
             self.assertIn(f'id="{control}"'.encode(), html)
         self.assertLess(html.index(b'id="dropzone"'), html.index(b'id="wallCollectionLabel"'))
@@ -280,10 +280,16 @@ class LocalWorkflow(unittest.TestCase):
             saved = request("/api/config")["config"]
             self.assertEqual({key: saved[key] for key in draft}, draft)
         self.assertIn("background.png", meta["local_wallpapers"])
-        self.assertEqual(len(meta["builtin_wallpapers"]), 27)
+        catalog = {item["key"]: item["category"] for item in meta["builtin_wallpapers"]}
+        self.assertEqual(len(catalog), 117)
+        self.assertEqual(catalog["halcyon"], "ASCII Typography")
+        self.assertEqual(catalog["ice-cube"], "Y2K")
+        self.assertEqual(catalog["skywell"], "Bootloom Originals")
         url = "/api/design-sample?kind=wallpaper&key="
-        samples = {request(url + entry["key"]) for entry in meta["builtin_wallpapers"]}
-        self.assertEqual(len(samples), 27)
+        # Cover all packaged thumbnails and one on-demand preview without requiring FFmpeg.
+        samples = {request(url + key) for key, category in catalog.items()
+                   if category == "Bootloom Originals" or key == "ice-cube"}
+        self.assertEqual(len(samples), 28)
         for data in samples:
             self.assertEqual(pngio.parse_header(data[:33])[:2], (288, 162))
         for bad in ("..%2Fbackground", "solid", "unknown", "skywell.png"):
@@ -294,7 +300,7 @@ class LocalWorkflow(unittest.TestCase):
         self.assertEqual(uploaded["path"], "walls/skywell.png")
         self.assertIn(uploaded["path"], uploaded["local_wallpapers"])
         self.assertEqual((self.base / uploaded["path"]).read_bytes(), self.wall.read_bytes())
-        for value in ("builtin:skywell", uploaded["path"], "builtin:solid"):
+        for value in ("builtin:skywell", "builtin:halcyon", uploaded["path"], "builtin:solid"):
             request("/api/save", {"config": {"wallpaper": value, "resolution": "480x270"}})
             self.assertEqual(request("/api/config")["config"]["wallpaper"], value)
         for loader in bootloaders.SUPPORTED_LOADERS:

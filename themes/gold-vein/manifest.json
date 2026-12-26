@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Gold Vein",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A jewel marks the selected card against the fine contour lines.",
+  "tags": [
+    "Topographic Contours",
+    "none",
+    "relic"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 64,
+  "swatches": {
+    "panel": "#151209",
+    "text": "#F3F1ED",
+    "dim": "#D3CFC5",
+    "accent": "#F0C44C",
+    "sel": "#826517"
+  }
+}

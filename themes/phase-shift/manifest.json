@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Phase Shift",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Raised keys float between the repeating arcs.",
+  "tags": [
+    "Bauhaus Geometry",
+    "none",
+    "keycap"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 88,
+  "swatches": {
+    "panel": "#150A09",
+    "text": "#F3EDED",
+    "dim": "#D3C6C5",
+    "accent": "#F0584C",
+    "sel": "#821F17"
+  }
+}

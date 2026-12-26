@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Undertow",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A frosted center panel softens the woven spiral beneath the menu.",
+  "tags": [
+    "Woven Stripes & Waves",
+    "none",
+    "glow"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 77,
+  "swatches": {
+    "panel": "#090F15",
+    "text": "#EDEFF3",
+    "dim": "#C5CBD3",
+    "accent": "#4C97F0",
+    "sel": "#174882"
+  }
+}

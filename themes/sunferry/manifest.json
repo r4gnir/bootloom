@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Sunferry",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A floating deck sits low in the valley beneath the airship.",
+  "tags": [
+    "Solarpunk",
+    "none",
+    "filled"
+  ],
+  "preview_mode": "light",
+  "preview_opacity": 80,
+  "swatches": {
+    "panel": "#E4EEF6",
+    "text": "#111A22",
+    "dim": "#364959",
+    "accent": "#0B518E",
+    "sel": "#B6D3ED"
+  }
+}

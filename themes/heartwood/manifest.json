@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Heartwood",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Two softly lit panes pair a system emblem with a fine outline.",
+  "tags": [
+    "Parametricism",
+    "none",
+    "outline"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 78,
+  "swatches": {
+    "panel": "#150E09",
+    "text": "#F3EFED",
+    "dim": "#D3CBC5",
+    "accent": "#F08E4C",
+    "sel": "#824217"
+  }
+}

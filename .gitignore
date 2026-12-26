@@ -34,8 +34,7 @@ dist/
 *.vdi
 *.vmdk
 
-# Studio library, imported artwork and previews
-/themes/
+# Studio imports and previews
 /assets/
 /docs/images/
 /custom_icons/
@@ -48,6 +47,14 @@ preview.png
 preview_*.png
 preview-*.png
 qemu-*.png
+
+# Ship only the GRUB catalog. Studio saves personal themes outside this directory.
+/themes/**
+!/themes/README.md
+!/themes/*/
+!/themes/*/appearance.conf
+!/themes/*/manifest.json
+!/themes/*/preview.png
 
 # Default CLI imports unpack into a directory named for the bundle.
 /*/appearance.conf

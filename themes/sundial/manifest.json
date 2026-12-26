@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Sundial",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A print margin on the left keeps the cat’s eye and red sun in view.",
+  "tags": [
+    "ASCII Typography",
+    "none",
+    "slash"
+  ],
+  "preview_mode": "light",
+  "preview_opacity": 84,
+  "swatches": {
+    "panel": "#F6E5E4",
+    "text": "#221211",
+    "dim": "#593836",
+    "accent": "#8E140B",
+    "sel": "#EDB9B6"
+  }
+}

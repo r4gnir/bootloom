@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Aphelion",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A cut-paper strip beneath the station follows the diagonal of the orbit.",
+  "tags": [
+    "Orbital Structures",
+    "poster",
+    "slash"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 95,
+  "swatches": {
+    "panel": "#150B09",
+    "text": "#F3EDED",
+    "dim": "#D3C7C5",
+    "accent": "#F0604C",
+    "sel": "#822417"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Longwave",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A soft gradient follows the ridges below the setting sun.",
+  "tags": [
+    "Topographic Contours",
+    "none",
+    "gradient"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 83,
+  "swatches": {
+    "panel": "#0E0915",
+    "text": "#EFEDF3",
+    "dim": "#CBC5D3",
+    "accent": "#9C60F2",
+    "sel": "#431782"
+  }
+}

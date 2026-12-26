@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Pelagic",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A fine underline and a fading margin leave the dotted bell uncovered.",
+  "tags": [
+    "Dot Matrix",
+    "none",
+    "underline"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 72,
+  "swatches": {
+    "panel": "#091515",
+    "text": "#EDF2F3",
+    "dim": "#C5D2D3",
+    "accent": "#4CE5F0",
+    "sel": "#177B82"
+  }
+}

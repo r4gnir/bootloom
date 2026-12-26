@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from . import (__version__, artwork, bootloaders, build, bundles, colors, config, distro, fonts, iconpacks, icons,
-               installer, layouts, presets, preview, qemu_preview, studio, wallpapers)
+               github, installer, layouts, presets, preview, qemu_preview, studio, wallpapers)
 
 HERE = Path(__file__).resolve().parent.parent.parent
 
@@ -17,6 +17,7 @@ Bootloom multi-bootloader theme customizer & visual builder (GRUB2, rEFInd, Limi
 
   detect      detect active bootloader (GRUB2, rEFInd, Limine, or unsupported loaders)
   studio      open the interactive visual customizer in your browser (no root needed)
+  theme       list GRUB themes or install one locally or from GitHub
   init        create theme.conf (supports --preset and beginner prompts)
   presets     list curated starter theme packs
   preview     render preview.png (or --qemu to boot real GRUB2 in QEMU)
@@ -129,6 +130,32 @@ def cmd_presets(args):
     return 0
 
 
+def cmd_theme_list(args):
+    print("GRUB themes  ·  append --dry-run to inspect an installation\n")
+    for item in bundles.list_local_themes(builtin_only=True):
+        if item["bootloader"] == "grub":
+            command = (github.install_command(item["slug"]) if getattr(args, "github", False)
+                       else f"./bootloom theme install {item['slug']}")
+            print(f"  {item['name']:18} {item['layout']:14} {item['selection']:11} {command}")
+    return 0
+
+
+def cmd_theme_install(args):
+    conf = Path(args.conf)
+    current = config.load(conf) if conf.is_file() else config.Config(resolution="auto")
+    with github.theme_source(args.theme) as (slug, design):
+        cfg = config.with_appearance(current, design)
+        cfg.bootloader = "grub"
+        if args.resolution:
+            config.set_option(cfg, "resolution", args.resolution)
+        print(f"GRUB theme: {slug} ({cfg.layout}, {cfg.selection}, resolution {cfg.resolution})")
+        if not _confirm_install(args):
+            return 1
+        installer.install(cfg, dict(bootloader="grub", root=args.root, dry_run=args.dry_run,
+                                    yes=args.yes, no_regen=args.no_regen), ask=sys.stdin.isatty())
+    return 0
+
+
 def cmd_detect(args):
     rep = bootloaders.detect(root=args.root)
     if args.json:
@@ -229,6 +256,19 @@ def cmd_preview(args):
     return 0
 
 
+def _confirm_install(args):
+    if args.dry_run or args.yes:
+        return True
+    print("This will install the theme into your bootloader (use --dry-run first to see every change).")
+    try:
+        if input("Continue? [y/N] ").strip().lower() in ("y", "yes"):
+            return True
+    except EOFError:
+        pass
+    print("Aborted.")
+    return False
+
+
 def cmd_install(args):
     cfg = load_cfg(args)
     conf = Path(args.conf)
@@ -240,11 +280,8 @@ def cmd_install(args):
     if new_config:
         print(f"No {args.conf} yet.")
         cfg = wizard(cfg)
-    if not args.dry_run and not args.yes:
-        print("This will install the theme into your bootloader (use --dry-run first to see every change).")
-        if input("Continue? [y/N] ").strip().lower() not in ("y", "yes"):
-            print("Aborted.")
-            return 1
+    if not _confirm_install(args):
+        return 1
     opts = dict(root=args.root, dry_run=args.dry_run, lock=args.lock, no_regen=args.no_regen,
                 distro=args.distro, grub_cfg=args.grub_cfg, password_value=_read_pw(args), yes=args.yes,
                 allow_zero_timeout=args.allow_zero_timeout,
@@ -321,7 +358,7 @@ def cmd_wallpapers(args):
         print("Included wallpapers (offline)\n")
         print(f"  {'builtin:solid':28} Solid charcoal")
         for key, item in artwork.catalog().items():
-            print(f"  {'builtin:' + key:28} {item['title']}")
+            print(f"  {'builtin:' + key:28} {item['title']:22} {item['category']}")
         print()
         print("Curated 4K / Linux Ricing Wallpaper Repositories:\n")
         for k, v in wallpapers.REPOS.items():
@@ -471,6 +508,19 @@ def build_parser():
 
     p = sub.add_parser("presets", help="list curated starter theme packs")
     p.set_defaults(fn=cmd_presets)
+
+    p = sub.add_parser("theme", help="browse and install the built-in GRUB collection")
+    p.set_defaults(fn=cmd_theme_list)
+    actions = p.add_subparsers(dest="action")
+    listing = actions.add_parser("list", help="show GRUB themes and install commands")
+    listing.add_argument("--github", action="store_true", help="show standalone GitHub install commands")
+    ti = actions.add_parser("install", help="install a GRUB theme locally or from GitHub")
+    ti.add_argument("theme", help="local theme name or Bootloom GitHub folder URL to download")
+    ti.add_argument("--conf", default="theme.conf", help="read local boot preferences from this configuration")
+    ti.add_argument("--resolution", help="override the display resolution, e.g. 4k, 1080p or auto")
+    ti.add_argument("--yes", "-y", action="store_true", help="skip the install confirmation")
+    sysopts(ti)
+    ti.set_defaults(fn=cmd_theme_install)
 
     p = common(sub.add_parser("build", help="build without installing"))
     blopts(p)

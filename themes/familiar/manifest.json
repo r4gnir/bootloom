@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Familiar",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A narrow console sits below the panther’s eyes.",
+  "tags": [
+    "ASCII Typography",
+    "none",
+    "bracket"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 66,
+  "swatches": {
+    "panel": "#09150E",
+    "text": "#EDF3EF",
+    "dim": "#C5D3CB",
+    "accent": "#4CF08F",
+    "sel": "#178242"
+  }
+}

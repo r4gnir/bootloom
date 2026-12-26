@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Porcelain",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A simple capsule sits against the lightest part of the vaulted wall.",
+  "tags": [
+    "Parametricism",
+    "none",
+    "pill"
+  ],
+  "preview_mode": "light",
+  "preview_opacity": 73,
+  "swatches": {
+    "panel": "#E4EFF6",
+    "text": "#111B22",
+    "dim": "#364B59",
+    "accent": "#0B5B8E",
+    "sel": "#B6D7ED"
+  }
+}

@@ -530,12 +530,19 @@ function showPage(pageId, savedPath = "") {
       card.type = "button";
       if (theme.has_preview) {
         const img = document.createElement("img");
-        img.src = "/api/themes/preview?slug=" + encodeURIComponent(theme.slug);
+        img.src = themePreviewUrl(theme);
         img.alt = "";
         card.append(img);
       }
       card.append(document.createTextNode(theme.name));
-      card.onclick = () => applyThemeSlug(theme.slug, theme.name);
+      card.onclick = () => {
+        if (!theme.builtin) return applyThemeSlug(theme.slug, theme.name);
+        themeFilter = "builtin";
+        themeSearch = document.getElementById("themesSearch").value = "";
+        selectedThemeSlug = theme.slug;
+        showPage("themes");
+        document.getElementById("themeSpotlight").scrollIntoView({block:"nearest"});
+      };
       target.append(card);
     }
   }
@@ -1427,9 +1434,21 @@ async function runPreview() {
 
 const wallPageSize = 4;
 let wallPage = 0;
+let wallItems = [];
+
+function filterWallpapers() {
+  const category = document.getElementById("wallCategory").value;
+  wallItems = META.builtin_wallpapers.filter(item => !category || item.category === category);
+  const builtin = document.getElementById("builtinWallSelect");
+  const placeholder = new Option("Choose a built-in wallpaper…", "");
+  placeholder.disabled = true;
+  builtin.replaceChildren(placeholder, new Option("Solid charcoal", "builtin:solid"));
+  for (const item of wallItems) builtin.add(new Option(item.title, "builtin:" + item.key));
+  syncWallpaper(true);
+}
 
 function showWallPage(page) {
-  const items = META.builtin_wallpapers;
+  const items = wallItems;
   const pages = Math.ceil(items.length / wallPageSize);
   wallPage = pages ? (page + pages) % pages : 0;
   const first = wallPage * wallPageSize;
@@ -1455,15 +1474,16 @@ function showWallPage(page) {
   }
 }
 
-function syncWallpaper() {
+function syncWallpaper(resetPage = false) {
   if (wallTransfer && wallTransfer.draft !== CFG) stopWallpaperTransfer();
-  const index = META.builtin_wallpapers.findIndex(item => "builtin:" + item.key === CFG.wallpaper);
-  const builtin = CFG.wallpaper === "builtin:solid" || index >= 0;
-  const title = META.builtin_wallpapers[index]?.title || (builtin ? "Solid color" : CFG.wallpaper.split("/").pop());
+  const current = META.builtin_wallpapers.find(item => "builtin:" + item.key === CFG.wallpaper);
+  const builtin = CFG.wallpaper === "builtin:solid" || Boolean(current);
+  const title = current?.title || (builtin ? "Solid color" : CFG.wallpaper.split("/").pop());
   document.getElementById("currentWallpaper").textContent = title ? "Current · " + title : "Choose an image below.";
   document.querySelector("#btnChooseWall .choose-image").textContent = builtin || !title ? "Choose image" : "Replace image";
+  const index = wallItems.indexOf(current);
   const selectedPage = Math.floor(index / wallPageSize);
-  if (index >= 0 && selectedPage !== wallPage) showWallPage(selectedPage);
+  if (resetPage || (index >= 0 && selectedPage !== wallPage)) showWallPage(Math.max(0, selectedPage));
   document.getElementById("builtinWallSelect").value =
     index >= 0 || CFG.wallpaper === "builtin:solid" ? CFG.wallpaper : "";
   document.querySelectorAll("#builtinWallGrid [data-wall]").forEach(button => {
@@ -1501,15 +1521,17 @@ function buildControls() {
   const blOpts = [{ v: "auto", l: autoLbl }, { v: "grub", l: "GRUB2" }, { v: "refind", l: "rEFInd" }, { v: "limine", l: "Limine (v8+)" }];
   fillSel("f_bootloader", blOpts);
   document.getElementById("autoResolution").textContent = "Auto · " + META.auto_resolution.replace("x", " × ");
+  const category = document.getElementById("wallCategory");
+  const counts = new Map();
+  for (const item of META.builtin_wallpapers) counts.set(item.category, (counts.get(item.category) || 0) + 1);
+  category.add(new Option(`All categories (${META.builtin_wallpapers.length})`, ""));
+  for (const [name, count] of counts) category.add(new Option(`${name} (${count})`, name));
+  category.addEventListener("change", filterWallpapers);
   const builtin = document.getElementById("builtinWallSelect");
-  const placeholder = new Option("Choose a built-in wallpaper…", "");
-  placeholder.disabled = true;
-  builtin.replaceChildren(placeholder, new Option("Solid charcoal", "builtin:solid"));
-  for (const item of META.builtin_wallpapers) builtin.add(new Option(item.title, "builtin:" + item.key));
   builtin.addEventListener("change", () => chooseWallpaper(builtin.value));
   document.getElementById("prevWalls").addEventListener("click", () => showWallPage(wallPage - 1));
   document.getElementById("nextWalls").addEventListener("click", () => showWallPage(wallPage + 1));
-  showWallPage(0);
+  filterWallpapers();
   fillSel("repoSelect", META.wallpaper_repos.map(r => ({ v: r.key, l: r.label })));
 
   META.grubSamples = META.sample_entries;
@@ -1760,10 +1782,24 @@ function renderSetupChecks(diag) {
 let themeFilter = "all";
 let themeSearch = "";
 let selectedThemeSlug = "";
+let themeSource = "github";
+
+function githubThemeCommand(item) {
+  if (!item.builtin || item.bootloader !== "grub" || !item.install_command) return "";
+  if (item.github_command) return item.github_command;
+  // Studio reloads this script from disk on refresh. A running server from
+  // before GitHub installs can still provide the local command and theme key.
+  if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.slug)) return "";
+  return `gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - ${item.slug}`;
+}
+
+function themePreviewUrl(item) {
+  return "/api/themes/preview?" + new URLSearchParams({slug: item.slug, v: item.modified});
+}
 
 function themeVisualCover(item) {
   if (item.has_preview) {
-    return `<img class="theme-cover" src="/api/themes/preview?slug=${encodeURIComponent(item.slug)}" alt="${esc(item.name)} preview">`;
+    return `<img loading="lazy" class="theme-cover" src="${esc(themePreviewUrl(item))}" alt="${esc(item.name)} preview">`;
   }
   const sw = item.swatches || {};
   return miniGrubHtml({
@@ -1791,6 +1827,9 @@ async function applyThemeSlug(slug, label) {
   try {
     const res = await api("/api/themes/apply", { method: "POST", body: JSON.stringify({ slug, config: CFG }) });
     CFG = res.config;
+    if (res.theme.builtin && res.theme.bootloader === "grub" && effectiveBootloaderState().id !== "grub") {
+      CFG.bootloader = "grub";
+    }
     META.icon_packs = res.icon_packs || META.icon_packs;
     buildLogoStyles();
     writeCfgToForm();
@@ -1820,7 +1859,7 @@ function filteredThemesList() {
     if (themeFilter === "dark" && item.mode === "light") return false;
     if (themeFilter === "light" && item.mode !== "light") return false;
     if (!q) return true;
-    const hay = [item.name, item.author, item.layout, item.colors, item.icon_pack, item.font, (item.tags || []).join(" ")].join(" ").toLowerCase();
+    const hay = [item.name, item.author, item.layout, item.colors, item.panel_style, item.selection, item.icon_pack, item.font, (item.tags || []).join(" ")].join(" ").toLowerCase();
     return hay.includes(q);
   });
 }
@@ -1854,14 +1893,20 @@ function renderThemesLibrary() {
     selectedThemeSlug = shown[0].slug;
   }
   const active = shown[selIdx];
+  const githubCommand = githubThemeCommand(active);
   const swPairs = themeSwatchList(active);
+  const grub = active.builtin && active.bootloader === "grub";
+  const transparency = Number.isInteger(active.preview_opacity) ? 100 - active.preview_opacity : null;
+  const restoreFocus = spot.contains(document.activeElement) ? document.activeElement.id : "";
   const subParts = [active.author ? `by ${active.author}` : "", active.version ? `v${active.version}` : "", active.license].filter(Boolean).join(" · ");
 
   spot.style.display = "grid";
   spot.innerHTML = `
     <div class="spotlight-frame">
-      ${themeVisualCover(active)}
-      <span class="thumb-pill-badge">${active.builtin ? "Built-in" : "My library"}</span>
+      ${grub && active.has_preview
+        ? `<a href="${esc(themePreviewUrl(active))}" target="_blank" rel="noopener" title="Open full preview in a new tab">${themeVisualCover(active)}</a>`
+        : themeVisualCover(active)}
+      <span class="thumb-pill-badge">${grub ? "GRUB 2" : active.builtin ? "Built-in" : "My library"}</span>
     </div>
     <div class="spotlight-meta">
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
@@ -1876,19 +1921,46 @@ function renderThemesLibrary() {
         <div class="spotlight-specs">
           <div><span>Layout</span><strong>${esc(active.layout)} · ${esc(active.panel_style || "auto")}</strong></div>
           <div><span>Palette</span><strong>${esc(active.colors)} (${esc(active.mode)})</strong></div>
-          <div><span>Icons</span><strong>${esc(active.icon_pack || "builtin")} (${esc(active.icon_style)})</strong></div>
+          ${grub
+            ? `<div><span>Highlight</span><strong>${esc(displayName(active.selection))}</strong></div>`
+            : `<div><span>Icons</span><strong>${esc(active.icon_pack || "builtin")} (${esc(active.icon_style)})</strong></div>`}
+          ${transparency !== null ? `<div><span>Preview transparency</span><strong>${transparency}%</strong></div>` : ""}
+          ${grub ? `<div><span>Artwork</span><strong>4K · ${esc(active.tags[0])}</strong></div>` : ""}
           <div><span>Font</span><strong>${esc(active.font)}</strong></div>
         </div>
         ${active.description ? `<div style="font-size:12.5px;color:var(--ink-soft);line-height:1.45">${esc(active.description)}</div>` : ""}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         ${shown.length > 1 ? `<button type="button" class="btn soft sm" id="btnPrevTheme" title="Previous theme (Left arrow)" aria-label="Previous theme">&lsaquo;</button>` : ""}
-        <button type="button" class="btn primary sm" id="btnSpotApply" style="flex:1">Apply theme</button>
+        <button type="button" class="btn soft sm" id="btnSpotApply" style="flex:1">${grub ? "Edit for GRUB" : "Apply theme"}</button>
         ${shown.length > 1 ? `<button type="button" class="btn soft sm" id="btnNextTheme" title="Next theme (Right arrow)" aria-label="Next theme">&rsaquo;</button>` : ""}
         ${active.builtin ? "" : `<button type="button" class="btn sm" id="btnSpotDelete">Remove</button>`}
       </div>
-    </div>`;
+    </div>
+    ${active.install_command ? `<div class="theme-install">
+      <label>Install from
+        <select id="themeSource">
+          ${githubCommand ? '<option value="github">GitHub · gh + Git</option>' : ""}
+          <option value="local">Local checkout</option>
+        </select>
+      </label>
+      <code id="themeCommand"></code>
+      <button type="button" class="btn primary sm" id="copyThemeCommand">Copy command</button>
+    </div>` : ""}`;
 
+  if (active.install_command) {
+    const source = document.getElementById("themeSource");
+    source.value = githubCommand ? themeSource : "local";
+    const updateCommand = () => {
+      themeSource = source.value;
+      document.getElementById("themeCommand").textContent =
+        themeSource === "github" ? githubCommand : active.install_command;
+    };
+    source.addEventListener("change", updateCommand);
+    updateCommand();
+    copyOnClick("copyThemeCommand", "themeCommand");
+  }
+  if (restoreFocus) document.getElementById(restoreFocus)?.focus({preventScroll:true});
   const prevBtn = document.getElementById("btnPrevTheme");
   const nextBtn = document.getElementById("btnNextTheme");
   if (prevBtn) prevBtn.addEventListener("click", () => {
@@ -1907,39 +1979,25 @@ function renderThemesLibrary() {
   shown.forEach(item => {
     const isSel = item.slug === active.slug;
     const swDots = themeSwatchList(item).map(([, hex]) => `<i style="background:${esc(hex)}"></i>`).join("");
-    const card = document.createElement("article");
+    const card = document.createElement("button");
+    card.type = "button";
     card.className = "card theme-card" + (isSel ? " is-selected" : "");
-    card.tabIndex = 0;
-    card.setAttribute("role", "option");
-    card.setAttribute("aria-selected", isSel ? "true" : "false");
+    card.setAttribute("aria-pressed", String(isSel));
+    card.setAttribute("aria-controls", "themeSpotlight");
     card.dataset.themeSlug = item.slug;
     card.innerHTML = `
-      <div class="theme-thumb-wrap">
+      <span class="theme-thumb-wrap">
         ${themeVisualCover(item)}
-        <span class="thumb-pill-badge">${item.builtin ? "Built-in" : "Saved"}</span>
         <span class="thumb-palette-dots" aria-hidden="true">${swDots}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0">
-        <div style="min-width:0">
-          <div style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(item.name)}</div>
-          <div style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(item.colors)} · ${esc(item.layout)}</div>
-        </div>
-        <button type="button" class="btn ${isSel ? "primary" : "soft"} sm" data-apply-theme="${esc(item.slug)}" style="min-height:30px;padding:4px 10px;font-size:12px;flex-shrink:0">Apply</button>
-      </div>`;
-    card.addEventListener("click", ev => {
-      if (ev.target.closest("[data-apply-theme]")) return;
+      </span>
+      <strong>${esc(item.name)}</strong>
+      <span>${esc(displayName(item.layout))} · ${esc(displayName(item.selection))}</span>`;
+    card.addEventListener("click", () => {
       selectedThemeSlug = item.slug;
       renderThemesLibrary();
+      (document.getElementById("copyThemeCommand") || document.getElementById("btnSpotApply")).focus({preventScroll:true});
+      spot.scrollIntoView({block:"nearest"});
     });
-    card.addEventListener("dblclick", () => applyThemeSlug(item.slug, item.name));
-    card.addEventListener("keydown", ev => {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        selectedThemeSlug = item.slug;
-        renderThemesLibrary();
-      }
-    });
-    card.querySelector("[data-apply-theme]").addEventListener("click", () => applyThemeSlug(item.slug, item.name));
     grid.appendChild(card);
   });
 }

@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Cherry Static",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A sharp outline on the left keeps the headphones and visor in frame.",
+  "tags": [
+    "Y2K",
+    "none",
+    "outline"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 93,
+  "swatches": {
+    "panel": "#150E09",
+    "text": "#F3EFED",
+    "dim": "#D3CAC5",
+    "accent": "#F08B4C",
+    "sel": "#824017"
+  }
+}

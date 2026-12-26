@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Midnight Run",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Scan lines and a cabinet frame sit to the right of the car.",
+  "tags": [
+    "Retro-futurism",
+    "cabinet",
+    "phosphor"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 89,
+  "swatches": {
+    "panel": "#090E15",
+    "text": "#EDEFF3",
+    "dim": "#C5CAD3",
+    "accent": "#4C8CF0",
+    "sel": "#174082"
+  }
+}

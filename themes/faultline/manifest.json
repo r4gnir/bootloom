@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Faultline",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Registration marks and square brackets echo a survey map.",
+  "tags": [
+    "Topographic Contours",
+    "none",
+    "bracket"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 68,
+  "swatches": {
+    "panel": "#121509",
+    "text": "#F1F3ED",
+    "dim": "#D0D3C5",
+    "accent": "#C7F04C",
+    "sel": "#799132"
+  }
+}

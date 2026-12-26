@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Whiteout",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A single focus stripe follows the red track through the snow.",
+  "tags": [
+    "Neo-Futuristic Architecture",
+    "none",
+    "stripe"
+  ],
+  "preview_mode": "light",
+  "preview_opacity": 85,
+  "swatches": {
+    "panel": "#F6E5E4",
+    "text": "#221111",
+    "dim": "#593736",
+    "accent": "#8E120B",
+    "sel": "#EDB8B6"
+  }
+}

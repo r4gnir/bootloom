@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Quiet Frequency",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A slim signal stripe leaves the robot and sunflower together on the left.",
+  "tags": [
+    "Retro-futurism",
+    "none",
+    "stripe"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 76,
+  "swatches": {
+    "panel": "#150C09",
+    "text": "#F3EEED",
+    "dim": "#D3C9C5",
+    "accent": "#F0764C",
+    "sel": "#823317"
+  }
+}

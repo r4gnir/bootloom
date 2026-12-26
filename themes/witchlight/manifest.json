@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Witchlight",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "An open left edge and a luminous focus line follow the jellyfish trails.",
+  "tags": [
+    "ASCII Typography",
+    "none",
+    "glow"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 87,
+  "swatches": {
+    "panel": "#150915",
+    "text": "#F3EDF2",
+    "dim": "#D3C5D2",
+    "accent": "#F04CE4",
+    "sel": "#82177A"
+  }
+}

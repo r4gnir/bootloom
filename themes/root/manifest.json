@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "ROOT",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A double rule and block cursor sit below the large printed lettering.",
+  "tags": [
+    "Swiss Typography",
+    "bios",
+    "cursor"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 98,
+  "swatches": {
+    "panel": "#151109",
+    "text": "#F3F1ED",
+    "dim": "#D3CEC5",
+    "accent": "#F0B64C",
+    "sel": "#825C17"
+  }
+}

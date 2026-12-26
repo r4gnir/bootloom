@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Nocturne",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A jeweled frame below the mechanical moth mirrors its engraved wings.",
+  "tags": [
+    "Futuristic Engineering",
+    "filigree",
+    "relic"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 74,
+  "swatches": {
+    "panel": "#151209",
+    "text": "#F3F1ED",
+    "dim": "#D3CFC5",
+    "accent": "#F0C54C",
+    "sel": "#826617"
+  }
+}

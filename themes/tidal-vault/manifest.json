@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Tidal Vault",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Rounded glass and a capsule highlight follow the aquarium arches.",
+  "tags": [
+    "Neo-Futuristic Architecture",
+    "none",
+    "pill"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 70,
+  "swatches": {
+    "panel": "#091315",
+    "text": "#EDF1F3",
+    "dim": "#C5D0D3",
+    "accent": "#4CCEF0",
+    "sel": "#176C82"
+  }
+}

@@ -4,7 +4,7 @@ The [MIT license](LICENSE) covers Bootloom's original code and documentation. Re
 
 | Material | What to keep when redistributing |
 |---|---|
-| [27 generated wallpapers and their thumbnails](artwork/README.md) | The [artwork MIT notice](artwork/LICENSE), to the extent contributors hold rights in these images |
+| [117 generated wallpapers and their thumbnails](artwork/README.md) | The [artwork MIT notice](artwork/LICENSE), to the extent contributors hold rights in these images |
 | [18 font families](fonts/README.md) | The applicable `fonts/<family>/LICENSE`, `SOURCE.txt` and embedded notices |
 | [27 icon packs](iconpacks/README.md) | Each pack's `LICENSE`, `SOURCE.txt`, attribution and any required [editable sources](#gpl-source-access) |
 | Imported themes, custom files and online downloads | The original creators' terms and credits. Check permission before including them in an export. |

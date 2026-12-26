@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Orchard Line",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A ticket board faces the cable car above the orchard.",
+  "tags": [
+    "Solarpunk",
+    "station",
+    "ticket"
+  ],
+  "preview_mode": "light",
+  "preview_opacity": 96,
+  "swatches": {
+    "panel": "#F6EFE4",
+    "text": "#221C11",
+    "dim": "#594C36",
+    "accent": "#8D5B0B",
+    "sel": "#EDD8B6"
+  }
+}

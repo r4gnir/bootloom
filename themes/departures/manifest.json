@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Departures",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A perforated boarding pass sits beside the moon and the departure gate.",
+  "tags": [
+    "Neo-Futuristic Architecture",
+    "station",
+    "ticket"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 92,
+  "swatches": {
+    "panel": "#090A15",
+    "text": "#EDEDF3",
+    "dim": "#C5C6D3",
+    "accent": "#6775F2",
+    "sel": "#172282"
+  }
+}

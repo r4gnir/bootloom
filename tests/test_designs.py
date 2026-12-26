@@ -14,15 +14,28 @@ from bootloom import artwork
 class DesignTests(unittest.TestCase):
     def test_wallpaper_catalog_matches_lossless_masters(self):
         items = artwork.catalog()
-        self.assertEqual(len(items), 27)
-        self.assertEqual(len({item["original_rgb_sha256"] for item in items.values()}), 27)
+        self.assertEqual(len(items), 117)
+        self.assertEqual(len({item["original_rgb_sha256"] for item in items.values()}), len(items))
+        uhd = {key for key, item in items.items() if item["folder"]}
+        self.assertEqual(len(uhd), 90)
+        self.assertEqual(len({items[key]["category"] for key in uhd}), 13)
+        self.assertTrue(uhd.isdisjoint({"kaleidoscope", "monsoon"}))
+        expected = {artwork.ROOT / item["folder"] / (key + ".png") for key, item in items.items()}
+        expected.update(artwork.ROOT / "thumbs" / (key + ".png") for key in items.keys() - uhd)
+        self.assertEqual(set(artwork.ROOT.rglob("*.png")), expected)
         for key, item in items.items():
             with self.subTest(key=key):
                 cfg = config.parse("[theme]\nwallpaper = builtin:" + key)
                 self.assertEqual(config.parse(config.dump(cfg)).wallpaper, cfg.wallpaper)
                 master, = build.collect_wallpapers(cfg)
-                self.assertEqual(master, ROOT / "artwork" / (key + ".png"))
+                self.assertEqual(master, artwork.ROOT / item["folder"] / (key + ".png"))
                 self.assertEqual(hashlib.sha256(master.read_bytes()).hexdigest(), item["png_sha256"])
+                if key in uhd:
+                    self.assertFalse(item["thumbnail_sha256"])
+                    self.assertLessEqual(master.stat().st_size, artwork.MAX_ARTWORK_BYTES)
+                    with master.open("rb") as stream:
+                        self.assertEqual(pngio.parse_header(stream.read(33)), (3840, 2160, 8, 2))
+                    continue
                 self.assertEqual(pngio.parse_header(artwork.thumbnail_bytes(key)[:33])[:2], (288, 162))
                 w, h, rows = pngio.iter_png_rows(master)
                 self.assertEqual((w, h), (1672, 941))
@@ -31,6 +44,23 @@ class DesignTests(unittest.TestCase):
                     del row[3::4]
                     digest.update(row)
                 self.assertEqual(digest.hexdigest(), item["original_rgb_sha256"])
+
+    def test_4k_sample_without_external_tools(self):
+        with patch.object(artwork.shutil, "which", return_value=None):
+            data = artwork.thumbnail_bytes("halcyon")
+        self.assertEqual(pngio.parse_header(data[:33])[:2], (288, 162))
+
+    def test_4k_wallpaper_export_includes_notice_for_large_masters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = config.Config(base_dir=root, wallpaper="builtin:halcyon")
+            master = artwork.image("halcyon")
+            self.assertGreater(master.stat().st_size, 8 * 1024 * 1024)
+            path = bundles.export_bundle(cfg, root / "halcyon.bootloom", {})
+            with zipfile.ZipFile(path) as zf:
+                self.assertEqual(zf.read("assets/wallpaper.png"), master.read_bytes())
+                self.assertIn(b"Halcyon", zf.read("CREDITS.txt"))
+                self.assertIn((artwork.ROOT / "LICENSE").read_bytes(), zf.read("CREDITS.txt"))
 
     def test_wallpaper_export_reimport_retains_notice_and_just_one_image(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -57,6 +87,9 @@ class DesignTests(unittest.TestCase):
             (Path(tmp) / "thumbs").symlink_to(ROOT / "artwork/thumbs", target_is_directory=True)
             with self.assertRaises(build.BuildError):
                 artwork.thumbnail_bytes("skywell")
+            (Path(tmp) / "y2k").symlink_to(ROOT / "artwork/y2k", target_is_directory=True)
+            with self.assertRaises(build.BuildError):
+                artwork.image("ice-cube")
 
     def test_bundled_notices_match_reviewed_sources(self):
         expected = set()

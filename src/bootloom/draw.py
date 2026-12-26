@@ -213,9 +213,12 @@ def rounded_rect(w, h, r, fill, border=None, bw=0, div_ys=(), div_color=None, di
         return bytes(int(round(c)) for c in col)
 
     rows, cache = [], {}
+    # A square corner can still have a border. Only cache interior rows or
+    # the top border becomes the fill for the entire panel.
+    edge = max(r, bw)
     for y in range(h):
         div = y in div_ys
-        if r <= y < h - r and not (split_x and (y < div_inset or y >= h - div_inset)):
+        if edge <= y < h - edge and not (split_x and (y < div_inset or y >= h - div_inset)):
             if div not in cache:
                 cache[div] = b"".join(pix(x, y, div) for x in range(w))
             rows.append(cache[div])

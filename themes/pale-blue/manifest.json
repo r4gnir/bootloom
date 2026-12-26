@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Pale Blue",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A flight display follows the tether and leaves the astronaut in open space.",
+  "tags": [
+    "Retro-futurism",
+    "scope",
+    "reticle"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 82,
+  "swatches": {
+    "panel": "#091015",
+    "text": "#EDF0F3",
+    "dim": "#C5CDD3",
+    "accent": "#4CA7F0",
+    "sel": "#175282"
+  }
+}

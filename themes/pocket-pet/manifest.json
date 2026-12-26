@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Pocket Pet",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "Raised keys echo the buttons on the handheld. The left panel leaves its screen in view.",
+  "tags": [
+    "Y2K",
+    "none",
+    "keycap"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 94,
+  "swatches": {
+    "panel": "#15090A",
+    "text": "#F3EDED",
+    "dim": "#D3C5C5",
+    "accent": "#F04C51",
+    "sel": "#82171B"
+  }
+}

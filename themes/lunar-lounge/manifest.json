@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Lunar Lounge",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A rounded dock leaves a clear view through the lunar window.",
+  "tags": [
+    "Retro-futurism",
+    "none",
+    "pill"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 67,
+  "swatches": {
+    "panel": "#150E09",
+    "text": "#F3EFED",
+    "dim": "#D3CAC5",
+    "accent": "#F08D4C",
+    "sel": "#824117"
+  }
+}

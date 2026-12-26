@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "bootloader": "grub",
+  "name": "Redshift",
+  "author": "Bootloom",
+  "license": "MIT",
+  "description": "A pair of targeting marks lines up beside the red light shaft.",
+  "tags": [
+    "Neo-Futuristic Architecture",
+    "scope",
+    "reticle"
+  ],
+  "preview_mode": "dark",
+  "preview_opacity": 65,
+  "swatches": {
+    "panel": "#150A09",
+    "text": "#F3EDED",
+    "dim": "#D3C5C5",
+    "accent": "#F0514C",
+    "sel": "#821A17"
+  }
+}

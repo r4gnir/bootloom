@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="themes/README.md">GRUB themes</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#design-options">Designs</a> ·
   <a href="#bootloader-support">Bootloaders</a> ·
@@ -32,6 +33,30 @@
 ## Quick start
 
 Bootloom runs on **Linux with Python 3.9+** and uses only the Python standard library. For GRUB previews, install `grub-mkfont` or `grub2-mkfont` from your distribution’s GRUB tools.
+
+### Pick a GRUB theme
+
+<p align="center">
+  <a href="themes/sundial/preview.png"><img src="themes/sundial/preview.png" width="32%" alt="Sundial with a print-style sidebar"></a>
+  <a href="themes/lunar-lounge/preview.png"><img src="themes/lunar-lounge/preview.png" width="32%" alt="Lunar Lounge with a glass dock"></a>
+  <a href="themes/faultline/preview.png"><img src="themes/faultline/preview.png" width="32%" alt="Faultline with a survey grid and brackets"></a>
+  <br>
+  <sub>Sundial · Lunar Lounge · Faultline</sub>
+</p>
+
+[Browse all 30 GRUB themes](themes/README.md) and copy the command under any preview. Each design uses a different 4K wallpaper, automatic colors and a menu styled for the picture. You can also use **Studio → Themes → Built-in → Copy command**.
+
+For a direct GitHub install, you need Git, [GitHub CLI](https://cli.github.com/) signed in with access to this repository, and the [GRUB tools](docs/BOOTLOADERS.md#before-you-install). Run the command as your normal user from any directory. This example installs Lunar Lounge.
+
+```sh
+gh api repos/r4gnir/bootloom/contents/get.py -H Accept:application/vnd.github.raw+json | python3 -I - lunar-lounge
+```
+
+The [installer](get.py) fetches Bootloom and the selected theme’s assets in a temporary directory. Append `--dry-run` to check the plan. The installer asks for confirmation before applying changes.
+
+Already have a checkout? Use `./bootloom theme install lunar-lounge` offline or [download the theme by URL](docs/CLI.md#install-a-grub-theme). The [CLI guide](docs/CLI.md#install-a-grub-theme) also covers the reusable `bootloom` command, post-install checks and removal.
+
+### Design your own
 
 Start Studio as your normal user from a writable copy of the project.
 
@@ -67,7 +92,7 @@ Open **[127.0.0.1:8080](http://127.0.0.1:8080/)**. Studio listens only on this c
   <sub>After Hours · Solar Loom · Fiber Optic &nbsp; / &nbsp; <a href="artwork/README.md">Explore the wallpaper collection</a></sub>
 </p>
 
-All **27 wallpapers** work offline. Bootloom scales the 1672 × 941 originals to your display, including 4K output. The optional wallpaper and icon browsers contact external repositories when you use them.
+All **117 wallpapers** work offline. In **Designer → Wallpaper**, filter by category to explore 90 new 4K backgrounds or choose **Bootloom Originals** for the first 27 designs. The optional wallpaper and icon browsers contact external repositories when you use them.
 
 - Choose from [14 starter packs](docs/THEME_CREATION_GUIDE.md#starter-packs) and 16 layouts for GRUB.
 - Combine [18 font families](fonts/README.md) with [27 OS icon packs](iconpacks/README.md). GRUB also offers **Icons → Text only**. rEFInd always displays icons.
