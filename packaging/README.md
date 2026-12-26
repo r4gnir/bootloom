@@ -1,6 +1,9 @@
 # Prebuilt GRUB themes
 
-[Choose a theme](../themes/README.md) or open **Studio → Themes → Built-in → GitHub**. The command downloads the [grub-v2 launcher](https://github.com/r4gnir/bootloom/releases/tag/grub-v2) to a temporary file. It checks curl's exit status and the SHA-256 digest embedded in the command before executing the file. Trust the source of the command. A checksum cannot protect someone who copies a malicious replacement command.
+[Choose a theme](../themes/README.md) or open **Studio → Themes → Built-in**. Both paths use the same [grub-v2 installer](https://github.com/r4gnir/bootloom/releases/tag/grub-v2). Trust the source of the command. A checksum cannot protect someone who copies a malicious replacement command.
+
+- **One-time setup** downloads a [commit-pinned setup script](setup-grub.sh) and verifies its SHA-256 digest before execution. The script verifies the release installer, saves it under `~/.local/lib/bootloom-grub/grub-v2.sh` and installs `~/.local/bin/bootloom-grub`. It requires a normal user account, checks for conflicts and never edits your profile. On every run the shortcut verifies a private copy of the saved installer before executing it. Keep both files under your control. Someone who can rewrite the shortcut can also replace its digest.
+- **Install directly with curl** downloads the installer to a temporary file on each run. The command checks curl's exit status and the digest pinned in the gallery before executing the file. No shortcut is installed.
 
 The launcher downloads one archive, checks its embedded digest, copies it to a private directory, verifies it again and checks the extracted files. Each package contains the rendered design, PF2 font subsets with new family names, a shell helper, and applicable notices. The [release manifest](grub-v2.sha256) records the package hashes. The launcher needs no Python, font compiler, Git, GitHub CLI or login.
 
@@ -31,7 +34,7 @@ Bootloom does not install boot code, change partitions or enroll firmware keys. 
 | `gallery-backup` | Snapshot retained after success. Switching again before confirmation preserves the earlier recovery point. |
 | `gallery-awaiting` | Linux boot ID from the latest change. Confirmation needs a different boot ID and your acknowledgement. The boot ID alone cannot tell which OS entry was used. |
 
-For a verified local launcher saved as `bootloom-grub-v2.sh`, inspect the recovery plan first.
+With the shortcut, inspect `bootloom-grub recover --dry-run` and use `bootloom-grub recover` only after reviewing the proposed restoration. These actions can run offline. For a verified local launcher saved as `bootloom-grub-v2.sh`, inspect the recovery plan first.
 
 ```sh
 sh bootloom-grub-v2.sh recover --dry-run
@@ -56,7 +59,7 @@ python3 tools/build_grub_release.py --out build/packages-v2 --jobs 4
 python3 tools/test_prebuilt_grub.py --dir build/packages-v2 --jobs 3
 ```
 
-To prepare a new release, choose a fresh version in the release URL, package source notices and documentation. Generate the launcher and refresh the gallery, Studio fallback and checkout manifest before committing the release source.
+To prepare a new release, choose a fresh version in the release URL, package source notices and documentation. Generate the launcher with `tools/assemble_grub_installer.py --github`, update the release URL, payload name and digest in `packaging/setup-grub.sh`, then commit that script. Set `SETUP_COMMIT` and `SETUP_SHA256` in `src/bootloom/github.py` to the full commit ID and script digest. Retain that commit in the merged history. Refresh the gallery, Studio fallback and checkout manifest before committing the release source.
 
 ```sh
 python3 tools/update_grub_gallery.py --dir build/packages-v2
@@ -65,8 +68,9 @@ sh -n build/grub-v2/get.sh
 python3 -m unittest discover -s tests
 ```
 
-Stage all 120 packages, the launcher, checksums and [corresponding sources](../THIRD_PARTY.md#gpl-source-access) in an immutable-release-enabled repository. Verify the draft digests and target commit before publishing. Then test every public command in a disposable terminal with automatic sizing and a follow-up health check. The public test shares the network and mounts no local packages or launcher.
+Stage all 120 packages, the launcher, checksums and [corresponding sources](../THIRD_PARTY.md#gpl-source-access) in an immutable-release-enabled repository. Verify the draft digests and target commit before publishing. Then test every public command in a disposable terminal with automatic sizing and a follow-up health check. The public tests use isolated systems without local packages. The first command sets up a clean home from GitHub once and checks recovery offline. The second downloads the installer again for each action.
 
 ```sh
 python3 tools/test_prebuilt_grub.py --github --jobs 4
+python3 tools/test_prebuilt_grub.py --github --direct --jobs 4
 ```

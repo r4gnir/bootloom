@@ -46,11 +46,20 @@ On Linux you can install a prebuilt GRUB theme directly from GitHub or use Studi
 
 [Browse all 30 GRUB themes](themes/README.md) and copy the command under any preview. Each design uses a different 4K wallpaper, automatic colors and a menu styled for the picture. You can also use **Studio → Themes → Built-in → Copy command**.
 
-Run this command as your usual user to install Lunar Lounge. You need curl, a shell, standard Linux utilities, [GRUB tools](docs/BOOTLOADERS.md#before-you-install) and administrator access. The gallery works without Python, Git, GitHub CLI or a GitHub account.
+[Set up bootloom-grub once](themes/README.md#one-time-setup) as your usual user. Then install Lunar Lounge from any directory. You need curl, a shell, standard Linux utilities, [GRUB tools](docs/BOOTLOADERS.md#before-you-install) and administrator access. The gallery works without Python, Git, GitHub CLI or a GitHub account.
+
+```sh
+bootloom-grub lunar-lounge
+```
+
+<details>
+<summary>Install directly with curl without setup</summary>
 
 ```sh
 sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom lunar-lounge
 ```
+
+</details>
 
 The command verifies the [release installer](packaging/README.md) before running it. It downloads one verified package for your screen, displays the plan and asks for confirmation. Keep recovery media handy. Bootloom retains a backup until you confirm a successful reboot. Append `--dry-run` to inspect the plan or `--resolution 4k` to choose a size. Use this same installer for [checks and removal](docs/CLI.md#from-any-directory).
 

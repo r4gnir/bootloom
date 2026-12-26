@@ -4,6 +4,7 @@ import errno
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -51,6 +52,79 @@ class GitHubInstallTests(unittest.TestCase):
             text = (ROOT / doc).read_text()
             self.assertIn(github.LAUNCHER_SHA256, text)
             self.assertIn(github.GRUB_RELEASE + "/get.sh", text)
+
+    def test_setup_pins_its_source_and_the_immutable_installer(self):
+        setup = (ROOT / "packaging/setup-grub.sh").read_bytes()
+        self.assertEqual(hashlib.sha256(setup).hexdigest(), github.SETUP_SHA256)
+        self.assertRegex(github.SETUP_COMMIT, r"^[a-f0-9]{40}$")
+        self.assertIn("digest=" + github.LAUNCHER_SHA256, setup.decode())
+        self.assertIn("url=" + github.GRUB_RELEASE + "/get.sh", setup.decode())
+        self.assertIn(github.setup_command(), (ROOT / "themes/README.md").read_text())
+        self.assertIn("const GRUB_SETUP = " + json.dumps(github.setup_command()) + ";",
+                      (ROOT / "src/bootloom/studio.js").read_text())
+        for name in ("../bad", "--yes", "test;touch", "bad name"):
+            with self.assertRaises(ValueError):
+                github.shortcut(name)
+        subprocess.run(["sh", "-n", "packaging/setup-grub.sh"], cwd=ROOT, check=True)
+
+    @unittest.skipIf(os.getuid() == 0, "Per-user setup requires an ordinary account")
+    def test_user_setup_rechecks_installer_and_protects_existing_files(self):
+        home = self.root / "test home"
+        home.mkdir(mode=0o700)
+        tool = runpy.run_path(str(ROOT / "tools/assemble_grub_installer.py"))
+        hashes = (ROOT / "packaging/grub-v2.sha256").read_text().splitlines()
+        installer = self.root / "installer"
+        installer.write_text(tool["assemble_pinned"](github.GRUB_RELEASE, hashes))
+        fake = self.root / "curl"
+        fake.write_text("""#!/bin/sh
+for dest do :; done
+case "$*" in
+  *setup-grub.sh*) cp "$SETUP" "$dest" ;;
+  *grub-v2/get.sh*) cp "$INSTALLER" "$dest" ;;
+  *) exit 99 ;;
+esac
+""")
+        fake.chmod(0o700)
+        env = dict(HOME=str(home), PATH=f"{self.root}:/usr/bin:/bin",
+                   SETUP=str(ROOT / "packaging/setup-grub.sh"), INSTALLER=str(installer))
+        command = home / ".local/bin/bootloom-grub"
+        payload = home / ".local/lib/bootloom-grub/grub-v2.sh"
+
+        def run(cmd, error=None, **settings):
+            result = subprocess.run(["sh", "-c", cmd], capture_output=True, text=True,
+                                    env={**env, **settings})
+            if error:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+            else:
+                self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        setup = github.setup_command()
+        corrupt = self.root / "corrupt"
+        corrupt.write_text('echo "should never run" > "$HOME/ran"\n')
+        run(setup, "sha256sum", SETUP=str(corrupt))
+        run(setup, "checksum mismatch", INSTALLER=str(corrupt))
+        self.assertFalse(command.exists() or payload.exists() or (home / "ran").exists())
+        command.symlink_to(corrupt)
+        run(setup, "Refusing to overwrite")
+        command.unlink()
+        command.write_text("unrelated")
+        command.chmod(0o700)
+        run(setup, "differs")
+        self.assertEqual(command.read_text(), "unrelated")
+        command.unlink()
+        self.assertIn("export PATH", run(setup))
+        self.assertEqual(payload.read_bytes(), installer.read_bytes())
+        self.assertEqual(command.stat().st_mode & 0o777, 0o700)
+        env["PATH"] = f"{command.parent}:" + env["PATH"]
+        self.assertIn("No boot files changed", run(setup))
+        self.assertEqual(len(run("bootloom-grub list").splitlines()), 30)
+        payload.write_bytes(corrupt.read_bytes())
+        run("bootloom-grub list", "checksum mismatch")
+        run(setup, "checksum mismatch")
+        self.assertFalse((home / "ran").exists())
+        self.assertFalse((home / ".profile").exists())
 
     def test_launcher_rejects_failed_and_tampered_downloads(self):
         marker = self.root / "ran"

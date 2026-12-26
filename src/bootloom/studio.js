@@ -1782,13 +1782,75 @@ function renderSetupChecks(diag) {
 let themeFilter = "all";
 let themeSearch = "";
 let selectedThemeSlug = "";
-let themeSource = "github";
+let installOption = "";
+const GRUB_SETUP = "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://raw.githubusercontent.com/r4gnir/bootloom/faec321cc4469d3b842a5f3c69245179762c14f4/packaging/setup-grub.sh -o \"$f\"; echo \"493274aa1275c95bdf1bf7b989461b3797c99af8c29adbd3a9e889d194eb29c8  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom-setup";
 
 function githubThemeCommand(item) {
   if (!item.builtin || item.bootloader !== "grub" || !item.install_command) return "";
   // Keep the release URL pinned even when Studio is serving older theme metadata.
   if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.slug)) return "";
   return "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o \"$f\"; echo \"84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom " + item.slug;
+}
+
+function installRow(id, command, label, primary = false) {
+  return `<div class="install-row">
+    <div class="install-line"><span aria-hidden="true">$</span><code id="${id}">${esc(command)}</code></div>
+    <button type="button" id="copy${id[0].toUpperCase()}${id.slice(1)}" class="btn ${primary ? "primary" : "soft"} sm">${label}</button>
+  </div>`;
+}
+
+function themeInstallPanel(item, direct) {
+  if (!item.install_command) return "";
+  if (!direct) return `<div class="theme-install">${installRow("themeCommand", item.install_command, "Copy command", true)}</div>`;
+  const protections = ["Verified release", "Automatic backup", "Rollback"];
+  return `<section class="theme-install" aria-labelledby="themeInstallTitle">
+    <div class="install-heading">
+      <h3 id="themeInstallTitle">Install ${esc(item.name)}</h3>
+      <ul>${protections.map(label => `<li><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8.5 6.5 12 13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>${label}</li>`).join("")}</ul>
+    </div>
+    ${installRow("themeCommand", "bootloom-grub " + item.slug, "Copy command", true)}
+    <div class="install-options">
+      <button type="button" id="showSetup" aria-controls="setupPanel" aria-expanded="false"><span>First time?</span> Set up bootloom-grub</button>
+      <button type="button" id="showDirect" aria-controls="directPanel" aria-expanded="false">Install directly with curl</button>
+      <button type="button" id="showLocal" aria-controls="localPanel" aria-expanded="false">Local checkout</button>
+    </div>
+    <div id="setupPanel" hidden>
+      <p>Run once as your normal user. Setup verifies the installer and adds bootloom-grub to ~/.local/bin without sudo. It leaves boot files and shell profiles alone.</p>
+      ${installRow("setupCommand", GRUB_SETUP, "Copy setup")}
+      <p>Try <kbd>bootloom-grub list</kbd> next. If the command is missing, follow the PATH instructions in your terminal.</p>
+    </div>
+    <div id="directPanel" hidden>
+      <p>Run this one-time command without setup. It verifies the same installer and downloads only the selected package.</p>
+      ${installRow("directCommand", direct, "Copy curl command")}
+    </div>
+    <div id="localPanel" hidden>
+      <p>Run from your Bootloom checkout. This uses the local Python installer and GRUB font compiler.</p>
+      ${installRow("localCommand", item.install_command, "Copy local command")}
+    </div>
+  </section>`;
+}
+
+function bindThemeInstall(spot, direct) {
+  copyOnClick("copyThemeCommand", "themeCommand");
+  if (!direct) return;
+  const controls = spot.querySelectorAll(".install-options button");
+  function renderOptions() {
+    controls.forEach(button => {
+      const open = button.id === installOption;
+      button.setAttribute("aria-expanded", String(open));
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+    });
+  }
+  controls.forEach(button => button.addEventListener("click", () => {
+    installOption = installOption === button.id ? "" : button.id;
+    renderOptions();
+  }));
+  renderOptions();
+  copyOnClick("copySetupCommand", "setupCommand");
+  copyOnClick("copyDirectCommand", "directCommand");
+  copyOnClick("copyLocalCommand", "localCommand");
 }
 
 function themePreviewUrl(item) {
@@ -1935,29 +1997,9 @@ function renderThemesLibrary() {
         ${active.builtin ? "" : `<button type="button" class="btn sm" id="btnSpotDelete">Remove</button>`}
       </div>
     </div>
-    ${active.install_command ? `<div class="theme-install">
-      <label>Install from
-        <select id="themeSource">
-          ${githubCommand ? '<option value="github">GitHub · curl</option>' : ""}
-          <option value="local">Local checkout</option>
-        </select>
-      </label>
-      <code id="themeCommand"></code>
-      <button type="button" class="btn primary sm" id="copyThemeCommand">Copy command</button>
-    </div>` : ""}`;
+    ${themeInstallPanel(active, githubCommand)}`;
 
-  if (active.install_command) {
-    const source = document.getElementById("themeSource");
-    source.value = githubCommand ? themeSource : "local";
-    const updateCommand = () => {
-      themeSource = source.value;
-      document.getElementById("themeCommand").textContent =
-        themeSource === "github" ? githubCommand : active.install_command;
-    };
-    source.addEventListener("change", updateCommand);
-    updateCommand();
-    copyOnClick("copyThemeCommand", "themeCommand");
-  }
+  if (active.install_command) bindThemeInstall(spot, githubCommand);
   if (restoreFocus) document.getElementById(restoreFocus)?.focus({preventScroll:true});
   const prevBtn = document.getElementById("btnPrevTheme");
   const nextBtn = document.getElementById("btnNextTheme");

@@ -20,7 +20,7 @@ from assemble_grub_installer import ROOT, SIZES, assemble
 from bootloom import artwork, github, pngio
 
 SYSTEM_TOOLS = ("sh curl id mktemp sha256sum cmp cp chmod mkdir mv rm grep sed sort find cat "
-                "tr tar gzip sync dirname basename od flock awk stat").split()
+                "tr tar gzip sync dirname basename od flock awk stat ln").split()
 DEFAULTS = 'GRUB_DEFAULT=1\nGRUB_TIMEOUT=12\n'
 OS_ENTRIES = """menuentry "Arch Linux" --class arch { linux /vmlinuz root=UUID=fixture; }
 menuentry "Ubuntu" --class ubuntu { linux /vmlinuz-ubuntu; }
@@ -67,6 +67,7 @@ fi
 class Source(NamedTuple):
     packages: Path
     launcher: Optional[Path] = None
+    home: Optional[Path] = None
 
 
 def stub(path, text):
@@ -77,6 +78,10 @@ def stub(path, text):
 def prepare(root, grub="grub"):
     for path in ("etc/default", "etc/grub.d", f"boot/{grub}"):
         (root / path).mkdir(parents=True, exist_ok=True)
+    # Prepare read-only resolver and CA mount points before snapshot comparisons.
+    for leaf in ("etc/resolv.conf", "etc/ssl/certs/ca-certificates.crt"):
+        (root / leaf).parent.mkdir(parents=True, exist_ok=True)
+        (root / leaf).touch()
     (root / "etc/default/grub").write_text(DEFAULTS)
     (root / "etc/grub.d/grub-mkconfig_lib").write_text('make_system_path_relative_to_its_root() { echo "$1"; }\n')
     (root / "etc/os-release").write_text("ID=ubuntu\n")
@@ -87,17 +92,23 @@ def prepare(root, grub="grub"):
     stub(root / "etc/grub.d/10_synthetic", ENTRIES)
 
 
-def execute(root, source, *options, error=None, grub="grub", omit=None, uid="0", confirm=False):
-    packages, launcher = source
+def execute(root, source, *options, error=None, grub="grub", omit=None, uid="0", confirm=False, setup=False):
+    packages, launcher, home = source
     args = ["bwrap", "--unshare-all", "--new-session", "--die-with-parent", "--uid", uid, "--gid", uid,
             "--clearenv", "--setenv", "PATH", "/usr/sbin:/usr/bin:/bin", "--proc", "/proc", "--dev", "/dev",
             "--tmpfs", "/tmp", "--dir", "/usr/bin", "--dir", "/usr/sbin", "--symlink", "usr/bin", "/bin",
             "--bind", str(root / "etc"), "/etc", "--bind", str(root / "boot"), "/boot"]
     if launcher is None:
-        # Mount neither a local launcher nor any package, login or user directory.
-        args.append("--share-net")
-        for path in ("/etc/resolv.conf", "/etc/ssl/certs/ca-certificates.crt"):
-            args.extend(["--ro-bind", str(Path(path).resolve()), path])
+        # The only persistent input to the short command is the result of public setup.
+        if home is not None:
+            args.extend(["--bind" if setup else "--ro-bind", str(home), "/home/test",
+                         "--setenv", "HOME", "/home/test"])
+            if not setup:
+                args.extend(["--setenv", "PATH", "/home/test/.local/bin:/usr/sbin:/usr/bin:/bin"])
+        if setup or home is None or options[0] not in ("doctor", "list", "uninstall", "recover", "confirm"):
+            args.append("--share-net")
+            for path in ("/etc/resolv.conf", "/etc/ssl/certs/ca-certificates.crt"):
+                args.extend(["--ro-bind", str(Path(path).resolve()), path])
         start = ""
     else:
         args.extend(["--dir", "/www", "--ro-bind", str(launcher), "/www/get.sh",
@@ -126,8 +137,10 @@ def execute(root, source, *options, error=None, grub="grub", omit=None, uid="0",
                          "--ro-bind", str(root / "relpath"), "/usr/bin/grub-mkrelpath"])
         else:
             args.extend(["--ro-bind", str(root / "generate"), "/usr/sbin/grub2-mkconfig"])
-    if launcher is None:
-        command = github.install_command(options[0])
+    if setup:
+        command = github.setup_command()
+    elif launcher is None:
+        command = github.shortcut(options[0]) if home is not None else github.install_command(options[0])
         if options[1:]:
             command += " " + shlex.join(options[1:])
     else:
@@ -157,6 +170,25 @@ def execute(root, source, *options, error=None, grub="grub", omit=None, uid="0",
 def snapshot(root):
     return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for parent in ("etc", "boot") for p in (root / parent).rglob("*") if p.is_file()}
+
+
+def exercise_setup(scratch, source, slugs):
+    """Set up once as a non-root user with a blank home, then verify offline reuse."""
+    case = scratch / "setup"
+    prepare(case)
+    before = snapshot(case)
+    source.home.mkdir(mode=0o700)
+    status = execute(case, source, uid="1000", setup=True)
+    assert "No boot files changed" in status and "export PATH" in status
+    assert before == snapshot(case)
+    assert execute(case, source, "list", uid="1000").splitlines() == slugs
+    cached = source.home / ".local/lib/bootloom-grub/grub-v2.sh"
+    verified = cached.read_bytes()
+    assert hashlib.sha256(verified).hexdigest() == github.LAUNCHER_SHA256
+    cached.write_bytes(b"exit 0\n")
+    execute(case, source, "list", uid="1000", error="Installer checksum mismatch")
+    cached.write_bytes(verified)
+    print("PASS verified non-root setup, PATH guidance, offline list and tamper rejection")
 
 
 def run_one(args):
@@ -395,8 +427,11 @@ def main():
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--github", action="store_true",
                         help="Install via the public gallery URL and auto-detect simulated displays")
+    parser.add_argument("--direct", action="store_true", help="Test the expandable one-off curl commands with --github")
     parser.add_argument("--keep", type=Path)
     args = parser.parse_args()
+    if args.direct and not args.github:
+        parser.error("--direct requires --github")
     packages = args.dir.resolve()
     slugs = sorted(p.parent.name for p in (ROOT / "themes").glob("*/appearance.conf"))
     names = [f"{slug}-{size}.tar.gz" for size in args.sizes for slug in slugs]
@@ -406,16 +441,24 @@ def main():
             scratch.mkdir(parents=True)
         if args.github:
             gallery = (ROOT / "themes/README.md").read_text(encoding="utf-8")
-            commands = [line for line in gallery.splitlines() if line.startswith("sh -c ")]
-            assert sorted(commands) == sorted(github.install_command(slug) for slug in slugs)
-            launcher = None
+            commands = [line for line in gallery.splitlines() if line.startswith(("sh -c ", "bootloom-grub "))]
+            expected = [github.setup_command()]
+            for slug in slugs:
+                expected.extend([github.shortcut(slug), github.install_command(slug)])
+            assert commands == expected, "The gallery commands differ from the installer"
             print(f"Testing {github.GRUB_RELEASE} with automatic display detection and terminal confirmation")
+            source = Source(packages, home=None if args.direct else scratch / "home")
+            if source.home is not None:
+                exercise_setup(scratch, source, slugs)
+                exercise_review_cases(scratch, source, args.sizes[0])
+            else:
+                print("Testing the one-off curl commands without a local launcher")
         else:
             launcher = scratch / "get.sh"
             launcher.write_text(assemble(packages, "http://127.0.0.1:8080/packages", names))
             exercise_safeguards(scratch, packages, launcher, args.sizes[0])
-            exercise_review_cases(scratch, Source(packages, launcher), args.sizes[0])
-        source = Source(packages, launcher)
+            source = Source(packages, launcher)
+            exercise_review_cases(scratch, source, args.sizes[0])
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             hashes = list(pool.map(run_one, ((scratch, source, slug, size)
                                              for size in args.sizes for slug in slugs)))

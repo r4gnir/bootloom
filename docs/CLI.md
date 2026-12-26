@@ -34,22 +34,52 @@ Choose a design in the [gallery](../themes/README.md) or in **Studio → Themes 
 
 Use the [prebuilt release](https://github.com/r4gnir/bootloom/releases/tag/grub-v2) from a Linux terminal as your usual user. It requires curl, a POSIX shell, standard GNU/Linux tools including tar, gzip, awk, flock and sha256sum, and your distribution’s GRUB tools. You can install without Python, Git, GitHub CLI, `grub-mkfont` or a GitHub account.
 
+[Set up bootloom-grub once](../themes/README.md#one-time-setup) or expand **First time? Set up bootloom-grub** in Studio. Copy the setup command and run it as your usual user. It checks the setup script and the release installer before installing the shortcut. It never asks for sudo or changes your shell configuration.
+
+```sh
+bootloom-grub list
+bootloom-grub sundial --dry-run
+```
+
+If your shell cannot find the shortcut, use `~/.local/bin/bootloom-grub` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal. After reviewing the plan, install the theme.
+
+```sh
+bootloom-grub sundial
+```
+
+<details>
+<summary>Install directly with curl without setup</summary>
+
 ```sh
 sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom sundial
 ```
 
-The command checks the downloaded launcher against the SHA-256 digest in the gallery before running it. It chooses the largest listed resolution that fits the detected display, with a 1080p fallback if detection fails. Append `--resolution 720p`, `--resolution 1080p`, `--resolution 1440p` or `--resolution 4k` to override. Use Studio for custom sizes. Check that the firmware supports the selected mode.
+</details>
+
+Both methods check the SHA-256 digest of the release installer before each run. The shortcut keeps a local copy for offline checks and recovery. It chooses the largest listed resolution that fits the detected display, with a 1080p fallback if detection fails. Append `--resolution 720p`, `--resolution 1080p`, `--resolution 1440p` or `--resolution 4k` to override. Use Studio for custom sizes. Check that the firmware supports the selected mode.
 
 The script fetches one archive from the same release, checks its SHA-256 digest against the value embedded in the launcher and verifies the files before applying them. It requests sudo to run the privileged installation shell, then shows a plan before asking for confirmation. Never grant a passwordless shell for this. A dry run may also need sudo to read protected settings. The gallery keeps your existing timeout and default entry.
 
-Prepare independent backups and recovery media first. Replace the final theme name with `doctor` before rebooting. After a successful reboot into the expected OS, use `confirm` to release the retained snapshot. If you need to undo the change, inspect `recover --dry-run` before using `recover`. See [recovery](../packaging/README.md#recovery).
+Prepare independent backups and recovery media first. Run `bootloom-grub doctor` before rebooting. After a successful reboot into the expected OS, use `confirm` to release the retained snapshot. If you need to undo the change, inspect `recover --dry-run` before using `recover`. See [recovery](../packaging/README.md#recovery).
 
 To switch designs, run the new design’s command. Use `uninstall --dry-run` to preview removal, then `uninstall` to restore the original settings and regenerate the menu.
+
+```sh
+bootloom-grub doctor
+bootloom-grub uninstall --dry-run
+```
+
+<details>
+<summary>Check or preview removal directly with curl</summary>
 
 ```sh
 sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom doctor
 sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom uninstall --dry-run
 ```
+
+</details>
+
+**Removing the shortcut** is separate from removing a theme. Keep the launcher through recovery and boot confirmation. To remove the shortcut afterward, remove only `~/.local/bin/bootloom-grub` and `~/.local/lib/bootloom-grub/grub-v2.sh` after checking the paths. This leaves boot files and backup data alone.
 
 **Earlier installations** need the installer that owns the current settings. For grub-v1, read the [migration precautions](../packaging/README.md#migration) first. If you used the previous Python-based GitHub command, replace the theme name in that original command with `uninstall --dry-run`, then `uninstall`. For checkout installations use `./bootloom uninstall` from that checkout. Back up any local edits before switching.
 

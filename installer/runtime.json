@@ -22,7 +22,7 @@
   "src/bootloom/distro.py": "b74d6b173c9f064c39f26a3e7d9c213a77797fd73e9e56bea28c7f94b24c3aaf",
   "src/bootloom/draw.py": "9ee8294f1e0e1a0e2ff086964fe33c53f808e3e5ad756ec9ee04a940dafff795",
   "src/bootloom/fonts.py": "fb9e68d346fdeed84bcc0af584ac27a18cea66379127f9967660aa3cf73c3ffe",
-  "src/bootloom/github.py": "76a438bb8a7c8d3a8c2bb5e0f6c4e8092382378fc94c20fc49bd8163e80ccf94",
+  "src/bootloom/github.py": "c51ef5b3d3ace2145411f68f475cd5c29b28a8889b840f5af7e3ab1ac6234eae",
   "src/bootloom/iconpacks.py": "5f68ad1b745bbd5d62820f01268f297eeb76b95a58acf50e2a3e1d3d31ebec05",
   "src/bootloom/icons.py": "5649142d367c639afd105d13627aa8b037553a075394df9c2bb9e6832979a1c6",
   "src/bootloom/installer.py": "ea4fb91fbc399294c679dda572512cd3ea1a3e6ed26524fd504c374102f0e827",
