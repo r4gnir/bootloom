@@ -11,23 +11,40 @@ from . import __version__, artwork, bundles
 
 GRUB_RELEASE = "https://github.com/r4gnir/bootloom/releases/download/grub-v2"
 LAUNCHER_SHA256 = "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b"
+# Keep setup addressable before merge and stable if the default branch changes.
+SETUP_COMMIT = "faec321cc4469d3b842a5f3c69245179762c14f4"
+SETUP_SHA256 = "493274aa1275c95bdf1bf7b989461b3797c99af8c29adbd3a9e889d194eb29c8"
 GALLERY = "https://github.com/r4gnir/bootloom/tree/main/themes/"
 RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
+
+
+def shortcut(slug):
+    if not bundles.SAFE_SLUG_RE.fullmatch(slug):
+        raise ValueError("Invalid theme name")
+    return f"bootloom-grub {slug}"
 
 
 def install_command(slug):
     if not bundles.SAFE_SLUG_RE.fullmatch(slug):
         raise ValueError("Invalid theme name")
-    # The digest ships with the gallery, separate from the release assets.
-    # Keep the theme last so callers can append --dry-run or --resolution.
+    return _verified_download(GRUB_RELEASE + "/get.sh", LAUNCHER_SHA256) + f" bootloom {slug}"
+
+
+def setup_command():
+    url = f"https://raw.githubusercontent.com/r4gnir/bootloom/{SETUP_COMMIT}/packaging/setup-grub.sh"
+    return _verified_download(url, SETUP_SHA256) + " bootloom-setup"
+
+
+def _verified_download(url, digest):
+    # Verify the complete script before execution, even on first use.
     command = (
         'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || '
         '{ echo "Install $t and retry" >&2; exit 1; }; done; '
         'f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; '
-        f'curl -qfsSL --proto =https --retry 2 --max-time 90 {GRUB_RELEASE}/get.sh -o "$f"; '
-        f'echo "{LAUNCHER_SHA256}  $f" | sha256sum -c -; sh "$f" "$@"'
+        f'curl -qfsSL --proto =https --retry 2 --max-time 90 {url} -o "$f"; '
+        f'echo "{digest}  $f" | sha256sum -c -; sh "$f" "$@"'
     )
-    return f"sh -c '{command}' bootloom {slug}"
+    return f"sh -c '{command}'"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

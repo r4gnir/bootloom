@@ -1065,28 +1065,72 @@
   .spotlight-specs strong { color: var(--ink); font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .theme-install {
     grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px 14px;
+    min-width: 0;
     padding-top: 14px;
     border-top: 1px solid var(--border-strong);
     font-size: 13px;
     color: var(--ink-soft);
   }
-  .theme-install label { display: grid; gap: 4px; }
-  .theme-install select { margin: 0; font-size: 13px; }
-  .theme-install code {
+  .install-heading, .install-heading ul, .install-row, .install-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .install-heading { justify-content: space-between; margin-bottom: 10px; }
+  .install-heading h3 { margin: 0; font: 700 16px/1.3 var(--display); color: var(--ink); }
+  .install-heading ul { list-style: none; padding: 0; margin: 0; color: var(--muted); font-size: 12px; }
+  .install-heading li { display: flex; align-items: center; gap: 4px; }
+  .install-heading svg, .install-line span { color: var(--accent-link); }
+  .install-line {
+    display: flex;
+    gap: 10px;
     flex: 1 1 300px;
     min-width: 0;
-    white-space: pre-wrap;
     background: var(--bg-deep);
     color: var(--ink);
-    padding: 10px 12px;
+    padding: 11px 14px;
     border-radius: 6px;
-    font: 13px/1.5 var(--mono);
-    overflow-wrap: anywhere;
-    user-select: all;
+    font: 14px/1.5 var(--mono);
+  }
+  .install-line span { user-select: none; }
+  .install-line code { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; font: inherit; }
+  .install-row .btn { min-height: 42px; }
+  .install-options { gap: 0 24px; margin: 5px 0 -5px; }
+  .install-options button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-soft);
+    min-height: 38px;
+    padding: 4px 0;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .install-options button:first-child, .install-options button:hover,
+  .install-options button[aria-expanded="true"] { color: var(--accent-link); }
+  .install-options button span { color: var(--muted); font-weight: 400; }
+  .install-options button::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin: 0 2px 3px 3px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .install-options button[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: -3px; }
+  .theme-install p { line-height: 1.55; color: var(--muted); margin: 10px 0; overflow-wrap: anywhere; }
+  .theme-install kbd { color: var(--ink); font: 13px var(--mono); }
+  .theme-install div[id$="Panel"] .install-line { font-size: 13px; }
+  @media (max-width: 600px) {
+    .install-row .btn { flex: 1 0 100%; }
+    .install-options { align-items: start; flex-direction: column; }
+    .install-options button { min-height: 44px; }
+    .install-heading ul { gap: 4px 10px; }
   }
 
   /* Omarchy Visual Thumbnail Grid */

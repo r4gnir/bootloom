@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import re
 from pathlib import Path
 import shlex
 import tempfile
@@ -21,8 +22,17 @@ class GrubCollection(unittest.TestCase):
         prefix = github.install_command("aphelion").removesuffix("aphelion")
         self.assertIn("--proto =https", prefix)
         self.assertIn(github.LAUNCHER_SHA256, prefix)
-        self.assertCountEqual([line for line in gallery.splitlines() if line.startswith("sh -c ")],
-                              [prefix + item["slug"] for item in entries])
+        blocks = re.findall(r"^## [^\n]+\n(.*?)(?=^## |\Z)", gallery, re.S | re.M)
+        themes = [block for block in blocks if "/preview.png" in block]
+        self.assertEqual(len(themes), 30)
+        for block, item in zip(themes, sorted(entries, key=lambda t: t["slug"])):
+            slug = item["slug"]
+            preview, folded = block.split("<details>")
+            self.assertIn(f"{slug}/preview.png", preview)
+            self.assertIn("\n" + github.shortcut(slug) + "\n", preview)
+            self.assertNotIn("sh -c ", preview)
+            self.assertIn("\n" + prefix + slug + "\n", folded.split("</details>")[0])
+            self.assertIn("</details>", folded)
         self.assertNotIn("gh api", gallery)
         listing = io.StringIO()
         with redirect_stdout(listing):
