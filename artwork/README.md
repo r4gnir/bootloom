@@ -1,6 +1,6 @@
 # Bootloom wallpapers
 
-Open **Designer → Wallpaper** in Studio. In the **Bootloom collection**, choose a category to filter the thumbnails and title list. Use the arrows to browse, then select a thumbnail or title. Changing category keeps your current background. Select **Solid charcoal** to remove the picture. To use your own image, drop it at the top or click **Choose image**.
+Open **Studio → Wallpaper**. In the **Bootloom collection**, choose a category to filter the thumbnails and title list. Use the arrows to browse, then select a thumbnail or title. Changing category keeps your current background. Select **Solid charcoal** to remove the picture. To use your own image, drop it at the top or click **Choose image**.
 
 Run `./bootloom wallpapers list` to see the keys. For example, use `wallpaper = builtin:fiber-optic` in the theme section. Each selection uses one image. Only the selected background is rendered into your boot theme.
 

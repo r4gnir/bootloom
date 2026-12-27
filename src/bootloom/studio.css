@@ -300,7 +300,7 @@
     margin-bottom: 10px;
   }
 
-  /* Designer. Only the settings and preview panes scroll. */
+  /* Studio. Only the settings and preview panes scroll. */
   .topbar { position:relative; z-index:5; gap:12px; padding:10px 22px; }
   .topbar .btn { min-height:38px; padding:8px 14px; }
   .nav-tab.active:hover { background:var(--accent-hover); }

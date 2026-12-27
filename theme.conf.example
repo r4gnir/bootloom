@@ -46,7 +46,7 @@ font_scale = 1.0
 # WxH of your GRUB screen, alias (4k, 2k, 1080p, 720p), or auto
 resolution = 1920x1080
 
-# Designer transparency is 100 minus this value. Text contrast can limit transparency.
+# Studio transparency is 100 minus this value. Text contrast can limit transparency.
 min_opacity = 90
 # rEFInd selection tile fill only. Omit for the style default or use 0-100 percent.
 # refind_tile_transparency = 40

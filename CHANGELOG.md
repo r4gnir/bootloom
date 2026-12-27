@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Require a detected GRUB validator, guard default entries during hide operations, stage replacements and track each backend separately. Immediate boot requires an explicit decision.
-- Open read-only Review after Save. Show the saved path and separate terminal steps for checking, installing and verifying a design. Keep more recent edits in Designer.
+- Open read-only Review after Save. Show the saved path and separate terminal steps for checking, installing and verifying a design. Keep more recent edits in Studio.
 - Mark the rEFInd label color simulation and Limine menu placement simulation as beta. Explain each bootloader’s Secure Boot requirements in Help.
 - Block Limine configuration changes when Secure Boot is active or unreadable. Preserve line endings and trailing blank lines when removing a managed theme.
 - Handle inaccessible boot directories on older Python versions and wait for a stable, nonblank frame before saving QEMU previews.

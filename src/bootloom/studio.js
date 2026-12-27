@@ -1344,7 +1344,7 @@ function previewFailed(message) {
   clearPreview();
   document.getElementById("previewWrap").hidden = true;
   document.getElementById("stageErrorTitle").textContent = problemField ? "Check your draft" : "Preview unavailable";
-  document.getElementById("btnRetryPreview").textContent = problemField ? "Fix in Designer" : "Retry preview";
+  document.getElementById("btnRetryPreview").textContent = problemField ? "Fix in Studio" : "Retry preview";
   document.getElementById("stageError").style.display = "block";
   document.getElementById("stageErrorMsg").textContent = message;
   document.getElementById("contrastSummary").textContent = "Unavailable";
@@ -1943,7 +1943,7 @@ function renderThemesLibrary() {
     spot.innerHTML = "";
     grid.innerHTML = all.length
       ? `<div class="state-box" style="grid-column:1/-1">No themes match your current filter or search. Clear filters to inspect all ${all.length} themes.</div>`
-      : `<div class="state-box" style="grid-column:1/-1">Your library is empty. Choose <strong>Save to Themes</strong> below to keep a copy of the current design, or import a theme. For GRUB starter packs, open Designer → Look.</div>`;
+      : `<div class="state-box" style="grid-column:1/-1">Your library is empty. Choose <strong>Save to Themes</strong> below to keep a copy of the current design, or import a theme. For GRUB starter packs, open Studio → Look.</div>`;
     return;
   }
 

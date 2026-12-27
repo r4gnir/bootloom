@@ -4,7 +4,7 @@
 
 Open Studio with `./bootloom studio --port 8080 --no-open`. **Themes** lets you inspect a downloaded theme, save it to your local library and apply its appearance to the current draft. If the download is a collection ZIP, extract the outer file and choose one `.bootloom` at a time. Existing library names are protected. Choose a unique display name when saving a variation.
 
-Use **Designer** to select wallpaper, menu, type, colors and icons. Prefer a PNG with enough detail for your largest display. Direct JPEG inputs have limited palette analysis and frosted effects. **Save** writes your local configuration and opens **Review**. If you edit during the save, stay in Designer and save the newer changes when ready. To install, follow [the terminal steps](BOOTLOADERS.md#before-you-install). **Save to Themes** keeps a separate library copy. Export a design from the Themes page or from the command line.
+Use **Studio** to select wallpaper, menu, type, colors and icons. Prefer a PNG with enough detail for your largest display. Direct JPEG inputs have limited palette analysis and frosted effects. **Save** writes your local configuration and opens **Review**. If you edit during the save, stay in Studio and save the newer changes when ready. To install, follow [the terminal steps](BOOTLOADERS.md#before-you-install). **Save to Themes** keeps a separate library copy. Export a design from the Themes page or from the command line.
 
 For GRUB, **Review** checks the first title likely to be cut off using the selected font and target resolution. It can check only the entries Studio can read. If a title is too wide, try a wider layout or a smaller font before renaming it. New kernel entries may have longer titles.
 
@@ -17,13 +17,13 @@ Use an unused directory. Add `--save` to import a second copy into your local li
 
 ## Show more of the wallpaper
 
-In **Designer → Look**, move the transparency slider to the right. For GRUB2 this adjusts the menu panel. Glass and Frosted keep the wallpaper blurred, so choose Solid for a clear view through the tint. Limine adjusts the terminal background. Both use `min_opacity` in the theme file. For example, 30% transparency sets `min_opacity = 70`. Bootloom limits transparency when needed for readability. Check the preview at the target size to see the result.
+In **Studio → Look**, move the transparency slider to the right. For GRUB2 this adjusts the menu panel. Glass and Frosted keep the wallpaper blurred, so choose Solid for a clear view through the tint. Limine adjusts the terminal background. Both use `min_opacity` in the theme file. For example, 30% transparency sets `min_opacity = 70`. Bootloom limits transparency when needed for readability. Check the preview at the target size to see the result.
 
 rEFInd places icons directly over the wallpaper. **Tile fill transparency** adjusts the selection behind the highlighted icon. At 100% the highlight edge remains visible. **Use highlight default** restores the style’s original fill. A custom value is saved as `refind_tile_transparency` (0–100) independently of `min_opacity`.
 
 ## Starter packs
 
-Open **Designer → Look → Starter packs** with GRUB selected. The seven **Framed** packs combine a menu frame, a highlight, type and a palette. Their small previews show the menu on a plain background. **Keep wallpaper** starts checked in Studio. Clear it to return to a solid fill when applying a framed pack. The seven **Classic** packs always keep the current wallpaper. **Keep colors** preserves your palette.
+Open **Studio → Look → Starter packs** with GRUB selected. The seven **Framed** packs combine a menu frame, a highlight, type and a palette. Their small previews show the menu on a plain background. **Keep wallpaper** starts checked in Studio. Clear it to return to a solid fill when applying a framed pack. The seven **Classic** packs always keep the current wallpaper. **Keep colors** preserves your palette.
 
 | Preset | Layout | Frame | Selected entry | Palette |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ selection = reticle
 wallpaper = builtin:solid
 ```
 
-Explicit fields override the pack. Under **Designer → Wallpaper**, select a thumbnail or a title from the [Bootloom collection](../artwork/README.md). In configuration, replace `builtin:solid` with a key like `builtin:monsoon-relay`, a local image path or a folder. Older drafts referring to retired built-in pictures use the neutral fill.
+Explicit fields override the pack. Under **Studio → Wallpaper**, select a thumbnail or a title from the [Bootloom collection](../artwork/README.md). In configuration, replace `builtin:solid` with a key like `builtin:monsoon-relay`, a local image path or a folder. Older drafts referring to retired built-in pictures use the neutral fill.
 
 To use your own PNG, JPEG or WebP, drop it above the collection or click **Choose image**. The browser converts JPEG and WebP uploads to PNG. For online wallpapers, use **Browse curated 4K repos** below the collection. Export includes the selected wallpaper or a plain PNG, plus the artwork notice for an included design.
 
@@ -68,7 +68,7 @@ Archives are limited to 128,000,000 bytes on disk and uncompressed, with up to 4
 
 ## OS artwork
 
-In **Designer → Icons**, try an OS in the first sample entry without changing local boot policy. Each style card previews the same six entries. Choose **Text only** to hide icons. Downloaded and project-local packs appear in the same list.
+In **Studio → Icons**, try an OS in the first sample entry without changing local boot policy. Each style card previews the same six entries. Choose **Text only** to hide icons. Downloaded and project-local packs appear in the same list.
 
 These cards use the built-in styles.
 

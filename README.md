@@ -75,12 +75,12 @@ Studio and the local CLI require Python 3.9+ and use the standard library. GRUB 
 
 Open **[127.0.0.1:8080](http://127.0.0.1:8080/)**. Studio listens only on this computer. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop it.
 
-1. **Pick a background.** In **Designer → Wallpaper**, drop in a PNG, JPEG or WebP image, choose a built-in wallpaper or keep the charcoal background.
+1. **Pick a background.** In **Studio → Wallpaper**, drop in a PNG, JPEG or WebP image, choose a built-in wallpaper or keep the charcoal background.
 2. **Style the menu.** Open **Look** to adjust colors and transparency. For a GRUB departure board, try **Starter packs → Framed → Last Express**.
 3. **Save and review.** Studio writes `theme.conf` and opens **Review**. Keep editing, [export the theme](#share-a-theme) or [install the saved design](#install-a-saved-design).
 
 > [!NOTE]
-> **Save to Themes** keeps a copy in your library. **Apply theme** loads its appearance into Designer and keeps your boot preferences. Choose **Save** to update your local configuration. Installing a theme requires a separate terminal command.
+> **Save to Themes** keeps a copy in your library. **Apply theme** loads its appearance into Studio and keeps your boot preferences. Choose **Save** to update your local configuration. Installing a theme requires a separate terminal command.
 
 <details>
 <summary><strong>Prefer the terminal?</strong> Render a preview from a preset</summary>
@@ -101,7 +101,7 @@ Open **[127.0.0.1:8080](http://127.0.0.1:8080/)**. Studio listens only on this c
   <sub>After Hours · Solar Loom · Fiber Optic &nbsp; / &nbsp; <a href="artwork/README.md">Explore the wallpaper collection</a></sub>
 </p>
 
-All **117 wallpapers** work offline. In **Designer → Wallpaper**, filter by category to explore 90 new 4K backgrounds or choose **Bootloom Originals** for the first 27 designs. The optional wallpaper and icon browsers contact external repositories when you use them.
+All **117 wallpapers** work offline. In **Studio → Wallpaper**, filter by category to explore 90 new 4K backgrounds or choose **Bootloom Originals** for the first 27 designs. The optional wallpaper and icon browsers contact external repositories when you use them.
 
 - Choose from [14 starter packs](docs/THEME_CREATION_GUIDE.md#starter-packs) and 16 layouts for GRUB.
 - Combine [18 font families](fonts/README.md) with [27 OS icon packs](iconpacks/README.md). GRUB also offers **Icons → Text only**. rEFInd always displays icons.

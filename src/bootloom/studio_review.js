@@ -36,7 +36,7 @@ async function refreshReviewPage() {
   field("jumpToCommands").hidden = true;
   field("doctorCmdText").textContent = "";
   const back = field("btnReviewEdit");
-  back.textContent = "Back to Designer";
+  back.textContent = "Back to Studio";
   back.dataset.target = "edit";
   field("grubDiffBlock").textContent = "Preparing your draft…";
   field("reviewCfgTitle").textContent = "Proposed changes";
@@ -47,7 +47,7 @@ async function refreshReviewPage() {
   try {
     const problem = draftProblem();
     if (problem) {
-      back.textContent = "Fix in Designer";
+      back.textContent = "Fix in Studio";
       back.dataset.target = "fix";
       summary.textContent = problem;
       return;
@@ -82,8 +82,8 @@ async function refreshReviewPage() {
       " · " + targetResolution().replace("x", " × ");
     if (!r.saved) {
       field("saveReceipt").hidden = true;
-      summary.textContent += ". Save in Designer before installing.";
-      status(safety, "Draft", "Save theme.conf in Designer before using a terminal command.", "warn");
+      summary.textContent += ". Save in Studio before installing.";
+      status(safety, "Draft", "Save theme.conf in Studio before using a terminal command.", "warn");
       back.textContent = "Return to Save";
       back.dataset.target = "save";
     }
