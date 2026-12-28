@@ -72,6 +72,7 @@ class LocalWorkflow(unittest.TestCase):
             self.assertEqual(dry["command"], f"sudo ./bootloom install --bootloader {backend} --conf 'my theme.conf'")
             self.assertEqual(dry["dry_command"], dry["command"][5:] + " --dry-run")
             self.assertEqual(dry["restore_command"], f"sudo ./bootloom uninstall --bootloader {backend}")
+            self.assertEqual(dry["recovery_command"], "sudo ./bootloom recover --dry-run" if backend == "grub" else "")
             self.assertFalse(any(studio._review_commands(backend, conf, self.root).values()))
 
     def setUp(self):
@@ -336,6 +337,22 @@ class LocalWorkflow(unittest.TestCase):
                 self.assertEqual(request("/api/preview", dict(payload, selected=0))["image_b64"],
                                  first["image_b64"])
         self.assertEqual(list(self.root.iterdir()), [])
+
+        legacy = self.root / "etc/onepiece-grub"
+        legacy.mkdir(parents=True)
+        menu = self.root / "boot/grub/grub.cfg"
+        menu.parent.mkdir(parents=True)
+        menu.write_text("menuentry 'Linux' { linux /vmlinuz }\n")
+        draft = dict(bootloader="grub", title="Still editable", resolution="480x270", wallpaper="background.png")
+        request("/api/save", {"config": draft})
+        blocked = request("/api/dry-run", {"config": draft})
+        self.assertTrue(blocked["saved"])
+        self.assertIn("/etc/onepiece-grub", blocked["blocked"])
+        for key in ("command", "dry_command", "recovery_command", "restore_command"):
+            self.assertEqual(blocked[key], "")
+        self.assertEqual(menu.read_text(), "menuentry 'Linux' { linux /vmlinuz }\n")
+        self.assertTrue(legacy.is_dir())
+        self.assertIn("Still editable", self.conf.read_text())
 
     def test_limine_review_reuses_the_rendered_wallpaper_and_transparency(self):
         conf = self.root / "boot/limine/limine.conf"

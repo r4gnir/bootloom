@@ -56,7 +56,7 @@ class GrubBackend:
         )
 
     def dry_run_plan(self, cfg, root="/", esp=None):
-        from .. import distro, installer
+        from .. import distro, grub_recovery, installer
 
         paths = self.resolve_paths(root=root, esp=esp)
         w, h = cfg.size((distro.detect_resolution() if str(root) == "/" else None) or (1920, 1080))
@@ -69,6 +69,7 @@ class GrubBackend:
             "theme_dir": paths["theme_dst"],
             "script_path": installer.SCRIPT_MAIN,
             "checks": [
+                ("Before", "Save the previous GRUB menu, settings and managed theme", grub_recovery.ARCHIVE),
                 ("Adds", "Compiled theme directory, PF2 fonts, and wallpaper", paths["theme_dst"]),
                 ("Adds", "Managed block in GRUB settings leaving user lines untouched", installer.DEFAULT_GRUB),
                 ("Adds", "Runtime script for random wallpaper picking & power entries", installer.SCRIPT_MAIN),

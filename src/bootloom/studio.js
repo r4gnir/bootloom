@@ -2046,11 +2046,24 @@ function renderThemesLibrary() {
 
 async function loadDoctor() {
   const chain = document.getElementById("doctorChain");
+  const restore = document.getElementById("restoreCard");
+  restore.hidden = true;
+  document.getElementById("copyRestoreCmd").disabled = true;
+  document.getElementById("restoreCmdText").textContent = "";
   const rep = document.getElementById("doctorReportBox");
   chain.innerHTML = `<div class="state-box">Running unprivileged boot health checks...</div>`;
   try {
     const bl = (CFG && CFG.bootloader) || "auto";
     const d = await api("/api/doctor?bootloader=" + encodeURIComponent(bl));
+    if (!d.pending && !d.fixture_root && (d.recovery_command || d.installed) && d.bootloader_supported) {
+      document.getElementById("restoreInfoText").textContent = d.recovery_command
+        ? "Check the previous GRUB backup in a terminal. If the plan matches, run the same command without --dry-run to restore it."
+        : "Preview removing Bootloom. This does not restore an earlier Bootloom design.";
+      document.getElementById("restoreCmdText").textContent = d.recovery_command ||
+        "./bootloom uninstall --bootloader " + d.active_bootloader + " --dry-run";
+      document.getElementById("copyRestoreCmd").disabled = false;
+      restore.hidden = false;
+    }
     const tagMap = { pass: "Pass", warn: "Check", fail: "Fail", info: "Info", off: "Off" };
     chain.innerHTML = d.checks.map((c, idx) => `
       <div class="status-row ${c.status === "warn" ? "warn-row" : ""}">
@@ -2550,6 +2563,7 @@ copyOnClick("copyDryCmd", "dryCmdText");
 copyOnClick("copyApplyCmd", "applyCmdText");
 copyOnClick("copyDoctorCmd", "doctorCmdText");
 copyOnClick("copyRestoreCmd", "restoreCmdText");
+copyOnClick("copyReviewRestore", "reviewRestoreText");
 copyOnClick("btnCopyReport", "doctorReportBox");
 document.getElementById("btnRefreshDryRun").addEventListener("click", refreshReviewPage);
 document.getElementById("btnRunDoctor").addEventListener("click", loadDoctor);

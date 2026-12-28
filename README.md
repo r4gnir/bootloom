@@ -134,6 +134,8 @@ In **Review → View terminal steps**, check the detected loader and configurati
 
 Stop if the loader, partition or target paths are unclear. If the plan matches your system, run the installation command shown in **Review**, then `./bootloom doctor`. Resolve any failures **before rebooting**.
 
+For GRUB, Review flags conflicting theme installers and settings. Saving still works when installation is blocked. A successful local installation keeps **one recovery point** for the previous menu, settings and Bootloom theme. To [undo that installation](docs/BOOTLOADERS.md#undo-a-local-grub-installation), start with `sudo ./bootloom recover --dry-run`. If the verified plan matches the setup you want, run `sudo ./bootloom recover` and confirm.
+
 [Installation requirements](docs/BOOTLOADERS.md#before-you-install) · [Updates and removal](docs/BOOTLOADERS.md#boot-settings) · [Recovery after an interruption](docs/BOOTLOADERS.md#interrupted-changes)
 
 ## Share a theme

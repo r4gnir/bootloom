@@ -713,11 +713,16 @@
           <section class="card card-pad" aria-label="Safety checks">
             <h2 class="card-title">Safety checks</h2>
             <div id="reviewSafetyList"></div>
+            <a href="#health" id="reviewToHealth">Health check</a>
           </section>
 
-          <section class="card card-pad">
+          <section class="card card-pad" id="reviewRestore" hidden>
             <h2 class="card-title">Changed your mind later?</h2>
-            <div style="color:var(--ink-soft)">__RESTORE_HINT__ <span class="mono" style="color:var(--ink)">__RESTORE_COMMAND__</span> <a href="#health" id="reviewToHealth">Health check</a></div>
+            <p id="reviewRestoreHint"></p>
+            <div class="cmd-box">
+              <code class="mono" id="reviewRestoreText"></code>
+              <button type="button" class="btn soft sm" id="copyReviewRestore" disabled>Copy</button>
+            </div>
           </section>
         </aside>
       </div>
@@ -789,13 +794,13 @@
             <button type="button" class="btn primary" id="btnCopyReport">Copy report</button>
           </section>
 
-          <section class="card">
-            <div class="card-head"><h2 class="card-title">Restore backup</h2></div>
+          <section class="card" id="restoreCard" hidden>
+            <div class="card-head"><h2 class="card-title">Restore or remove a theme</h2></div>
             <div style="padding:16px 20px;color:var(--ink-soft);display:flex;flex-direction:column;gap:12px">
-              <div id="restoreInfoText">Restoring removes Bootloom's managed GRUB block and restores saved configuration.</div>
+              <div id="restoreInfoText"></div>
               <div class="cmd-box">
-                <span class="mono" style="flex:1;font-size:13px" id="restoreCmdText">__RESTORE_COMMAND__</span>
-                <button type="button" class="btn soft sm" id="copyRestoreCmd" __RESTORE_BUTTON__>Copy</button>
+                <span class="mono" style="flex:1;font-size:13px" id="restoreCmdText"></span>
+                <button type="button" class="btn soft sm" id="copyRestoreCmd" disabled>Copy</button>
               </div>
             </div>
           </section>

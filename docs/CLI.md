@@ -151,4 +151,6 @@ The `browse` and `get` actions of `wallpapers` and `icons` can contact external 
 
 `install`, `apply` and `uninstall` accept `--dry-run` to inspect the proposed changes. `doctor` checks the detected setup. The GRUB-specific `password` command manages access to the editor and console. Never include passwords or hashes in reports.
 
+For a completed local GRUB installation, `sudo ./bootloom recover --dry-run` checks the previous menu and theme backup. If the plan matches, `sudo ./bootloom recover` asks for confirmation and restores that setup. A successful restore consumes the backup. Each successful install replaces it. See [switching themes](BOOTLOADERS.md#switching-grub-themes-in-studio) and [recovery limits](BOOTLOADERS.md#undo-a-local-grub-installation).
+
 Read [bootloader compatibility and recovery](BOOTLOADERS.md) before changing a live configuration.

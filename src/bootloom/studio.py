@@ -16,7 +16,8 @@ import urllib.parse
 import webbrowser
 
 from . import (__version__, artwork, bootloaders, build, bundles, colors, config, cp437, distro, draw, fonts,
-               github, iconpacks, icons, installer, layouts, pngio, presets, preview, qemu_preview, scenes, wallpapers)
+               github, grub_guard, grub_recovery, iconpacks, icons, installer, layouts, pngio, presets, preview,
+               qemu_preview, scenes, wallpapers)
 from .bootloaders import limine as limine_mod
 from .bootloaders import refind as refind_mod
 
@@ -359,6 +360,10 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
     fs, dev, mp = distro.boot_filesystem(os.path.dirname(cfg_target), mounts_file=str(mounts_p))
     installed = False
     lock_present = False
+    pending = _root_path(root, installer.JOURNAL).exists()
+    recovery = False
+    if pending:
+        add("fail", "Interrupted Bootloom operation", installer.PENDING)
 
     if target_id == "refind":
         rp = backends["refind"].resolve_paths(root=root)
@@ -395,6 +400,13 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
             "Limine theme header installed" if installed else "Limine theme block not yet installed",
             "Safe managed block sits above the first /Entry stanza.")
     elif target_id == "grub":
+        try:
+            inspection = installer.Priv(root, dry=True, log=lambda *_: None)
+            for problem in grub_guard.conflicts(inspection):
+                add("fail", "GRUB installation blocked", problem)
+            recovery = grub_recovery.available(inspection) and not pending
+        except (installer.InstallError, OSError) as error:
+            add("fail", "Cannot check GRUB settings", str(error))
         default_p = _root_path(root, installer.DEFAULT_GRUB)
         default_raw = _read_public_bytes(default_p)
         default_txt = default_raw.decode("utf-8", "replace") if default_raw is not None else ""
@@ -402,7 +414,7 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
         add("unknown" if default_raw is None else "pass" if installed else "info",
             f"{installer.DEFAULT_GRUB} unavailable" if default_raw is None else
             f"{installer.DEFAULT_GRUB} has Bootloom managed block" if installed else "Bootloom managed block not yet installed",
-            "Installed cleanly without altering your existing /etc/default/grub settings." if installed
+            "Bootloom settings are present alongside your existing settings." if installed
             else "Changes stay in theme.conf until you run the install command.",
             "" if installed else "Check the target and review the dry run before installing.")
 
@@ -440,6 +452,12 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
         if cfg_raw is not None:
             cfg_txt = cfg_raw.decode("utf-8", "replace")
             has_theme = "bootloom/theme.txt" in cfg_txt
+            if installed:
+                problem = grub_guard.menu_problem(cfg_txt)
+                if problem:
+                    # This is the old menu. A clean regeneration can fix it
+                    # after the conflicting generator has been disabled.
+                    add("warn", "Check the installed GRUB menu", problem)
             add("pass" if has_theme else "info",
                 "grub.cfg references Bootloom theme" if has_theme else "grub.cfg does not reference Bootloom yet",
                 f"Checked {cfg_target}.")
@@ -479,6 +497,7 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
         f"boot_fs       {fs or 'unknown'}",
         f"checks        {counts['pass']} pass, {counts['warn']} heads-up, {counts['fail']} fail",
     ]
+    recovery = recovery and str(root) == "/" and installed
     return dict(
         ok=ok,
         checks=checks,
@@ -492,7 +511,10 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
         grub_mkfont=mkfont_ok,
         installed=installed,
         lock_enabled=lock_present,
-        restore_available=bool(st_data and st_data.get("had_backup")),
+        restore_available=recovery if target_id == "grub" else bool(st_data and st_data.get("had_backup")),
+        recovery_command=grub_recovery.PREVIEW if recovery else "",
+        pending=pending,
+        fixture_root=str(root) != "/",
     )
 
 
@@ -693,12 +715,13 @@ class StudioState:
 def _review_commands(backend_id, conf_path, root):
     """A fixture plan must never suggest commands that target the running system."""
     if str(root) != "/":
-        return dict(command="", dry_command="", restore_command="")
+        return dict(command="", dry_command="", restore_command="", recovery_command="")
     flags = f" --bootloader {backend_id}"
     if conf_path != Path("theme.conf"):
         flags += " --conf " + shlex.quote(str(conf_path))
     return dict(command=f"sudo ./bootloom install{flags}",
                 dry_command=f"./bootloom install{flags} --dry-run",
+                recovery_command=grub_recovery.PREVIEW if backend_id == "grub" else "",
                 restore_command=f"sudo ./bootloom uninstall --bootloader {backend_id}")
 
 
@@ -743,10 +766,6 @@ def make_handler(state):
                 page = UI_PATH.read_text(encoding="utf-8")
                 live = str(state.root) == "/"
                 page = page.replace("__PASSWORD_COMMAND__", "sudo ./bootloom password" if live else "Disabled for test roots")
-                page = page.replace("__RESTORE_COMMAND__", "sudo ./bootloom uninstall" if live else "")
-                page = page.replace("__RESTORE_BUTTON__", "" if live else "disabled")
-                page = page.replace("__RESTORE_HINT__", "Run the uninstall command to remove Bootloom." if live
-                                    else "Test root in use. Terminal commands are disabled.")
                 for name in ("studio.css", "studio.js", "studio_review.js"):
                     page = page.replace("/*" + name + "*/", UI_PATH.with_name(name).read_text(encoding="utf-8"))
                 html = page.replace("__BOOTLOOM_TOKEN__", state.token).encode("utf-8")
@@ -973,8 +992,15 @@ def make_handler(state):
                         entries = backend.list_entries(root=state.root)
                         _check_entry_rules(cfg, entries)
                     logs = []
-                    with state.lock:
-                        built = installer.install(cfg, dict(dry_run=True, root=state.root), log=logs.append, ask=False)
+                    try:
+                        with state.lock:
+                            built = installer.install(cfg, dict(dry_run=True, root=state.root), log=logs.append, ask=False)
+                    except installer.GrubConflict as error:
+                        self._send_json(dict(blocked=str(error), bootloader=backend.id,
+                                             saved=state.conf_path.is_file() and
+                                             config.dump(state.load_cfg()) == config.dump(cfg),
+                                             command="", dry_command="", restore_command="", recovery_command=""))
+                        return
                     diag = _unprivileged_health_checks(state.root, cfg.bootloader)
                     extra = {"built": built} if backend.id == "limine" else {}
                     plan_meta = backend.dry_run_plan(cfg, root=state.root, **extra)

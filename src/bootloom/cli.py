@@ -23,6 +23,7 @@ Bootloom multi-bootloader theme customizer & visual builder (GRUB2, rEFInd, Limi
   preview     render preview.png (or --qemu to boot real GRUB2 in QEMU)
   build       build the theme into ./build/bootloom without installing
   install     build + install (--dry-run shows every change safely first)
+  recover     restore the GRUB setup saved before the last local installation
   apply       re-apply configuration / regenerate boot files
   icons       list, browse, or download GRUB2 & rEFInd icon packs
   wallpapers  list included wallpapers or browse and download from GitHub
@@ -149,7 +150,7 @@ def cmd_theme_install(args):
         if args.resolution:
             config.set_option(cfg, "resolution", args.resolution)
         print(f"GRUB theme: {slug} ({cfg.layout}, {cfg.selection}, resolution {cfg.resolution})")
-        if not _confirm_install(args):
+        if not _confirm_install(args, cfg):
             return 1
         installer.install(cfg, dict(bootloader="grub", root=args.root, dry_run=args.dry_run,
                                     yes=args.yes, no_regen=args.no_regen), ask=sys.stdin.isatty())
@@ -258,9 +259,20 @@ def cmd_preview(args):
     return 0
 
 
-def _confirm_install(args):
+def _confirm_install(args, cfg):
     if args.dry_run or args.yes:
         return True
+    chosen = getattr(args, "bootloader", None) or cfg.bootloader
+    if chosen == "auto":
+        active = bootloaders.detect(root=args.root).active
+        chosen = active.id if active else None
+    if chosen == "grub":
+        from . import grub_recovery
+        priv = installer.Priv(args.root, dry=True)
+        installer.check_grub_conflicts(priv)
+        print("Bootloom will save the current GRUB menu, settings and managed theme before switching.")
+        if grub_recovery.available(priv):
+            print("A successful install replaces your previous recovery point.")
     print("This will install the theme into your bootloader (use --dry-run first to see every change).")
     try:
         if input("Continue? [y/N] ").strip().lower() in ("y", "yes"):
@@ -282,7 +294,7 @@ def cmd_install(args):
     if new_config:
         print(f"No {args.conf} yet.")
         cfg = wizard(cfg)
-    if not _confirm_install(args):
+    if not _confirm_install(args, cfg):
         return 1
     opts = dict(root=args.root, dry_run=args.dry_run, lock=args.lock, no_regen=args.no_regen,
                 distro=args.distro, grub_cfg=args.grub_cfg, password_value=_read_pw(args), yes=args.yes,
@@ -334,6 +346,11 @@ def cmd_apply(args):
 
 def cmd_uninstall(args):
     if not args.dry_run and not args.yes:
+        if args.bootloader in (None, "auto", "grub"):
+            from . import grub_recovery
+            if grub_recovery.available(installer.Priv(args.root, dry=True)):
+                print(f"Removing the GRUB theme also deletes its recovery point. To undo only the last install, "
+                      f"cancel and inspect {grub_recovery.PREVIEW}")
         if input("Remove the theme and every file bootloom added? [y/N] ").strip().lower() not in ("y", "yes"):
             return 1
     installer.uninstall(dict(root=args.root, dry_run=args.dry_run, no_regen=args.no_regen,
@@ -352,6 +369,11 @@ def cmd_password(args):
 def cmd_doctor(args):
     return 0 if installer.doctor(dict(root=args.root, bootloader=getattr(args, "bootloader", None),
                                       esp=getattr(args, "esp", None))) else 1
+
+
+def cmd_recover(args):
+    from . import grub_recovery
+    grub_recovery.recover(dict(root=args.root, dry_run=args.dry_run, yes=args.yes))
 
 
 def cmd_wallpapers(args):
@@ -547,6 +569,13 @@ def build_parser():
     p.add_argument("--grub-cfg", help="require this path to match the detected grub.cfg before regeneration")
     p.add_argument("--allow-zero-timeout", action="store_true", help="explicitly accept immediate boot")
     p.set_defaults(fn=cmd_install)
+
+    p = sub.add_parser("recover", help="restore the previous local GRUB setup")
+    p.add_argument("--bootloader", choices=["grub"], default="grub")
+    p.add_argument("--root", default="/", help=argparse.SUPPRESS)
+    p.add_argument("--dry-run", action="store_true", help="verify the backup and show the restoration plan")
+    p.add_argument("--yes", "-y", action="store_true", help="skip the restoration confirmation")
+    p.set_defaults(fn=cmd_recover)
 
     p = sub.add_parser("apply", help="regenerate the installed GRUB menu or re-apply an EFI theme"); sysopts(p); blopts(p)
     p.add_argument("--conf", default="theme.conf")

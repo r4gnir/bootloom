@@ -32,6 +32,9 @@ async function refreshReviewPage() {
   changes.closest("section").hidden = true;
   safety.closest("section").hidden = true;
   field("reviewConfig").hidden = true;
+  field("reviewRestore").hidden = true;
+  field("copyReviewRestore").disabled = true;
+  field("reviewRestoreText").textContent = "";
   field("reviewCommands").hidden = field("reviewInstall").hidden = true;
   field("jumpToCommands").hidden = true;
   field("doctorCmdText").textContent = "";
@@ -55,6 +58,12 @@ async function refreshReviewPage() {
     const submitted = JSON.stringify(CFG);
     const r = await api("/api/dry-run", { method: "POST", body: JSON.stringify({config: CFG}) });
     if (sequence !== reviewSequence || submitted !== JSON.stringify(CFG)) return;
+    if (r.blocked) {
+      summary.textContent = (r.saved ? "Design saved. " : "") + "Installation blocked. Your boot menu is unchanged.";
+      status(safety, "Failed", r.blocked, "fail");
+      safety.closest("section").hidden = false;
+      return;
+    }
     field("reviewConfig").hidden = false;
     changes.closest("section").hidden = false;
     field("reviewCfgTitle").textContent = r.config_file;
@@ -106,6 +115,12 @@ async function refreshReviewPage() {
         field("applyCmdText").textContent = r.command;
         field("doctorCmdText").textContent = "./bootloom doctor --bootloader " + r.bootloader;
         field("copyApplyCmd").disabled = field("copyDoctorCmd").disabled = false;
+        field("reviewRestoreHint").textContent = r.recovery_command
+          ? "Installing saves the current GRUB setup, replacing the previous recovery point. Preview recovery first. If the plan matches, run the same command without --dry-run."
+          : "Use the uninstall command to remove Bootloom.";
+        field("reviewRestoreText").textContent = r.recovery_command || r.restore_command;
+        field("copyReviewRestore").disabled = false;
+        field("reviewRestore").hidden = false;
         summary.textContent += ". Check the plan, then follow the terminal steps.";
       } else summary.textContent += ". Resolve failed safety checks before installing.";
     } else if (r.saved) {

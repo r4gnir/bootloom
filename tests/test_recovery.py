@@ -170,3 +170,169 @@ class RecoveryTests(unittest.TestCase):
                         OSError, "injected state failure"):
                     installer.install(cfg, dict(root=str(root), bootloader=loader), log=self.logs.append, ask=False)
                 self.assertEqual(snapshot(root), before)
+
+
+class GrubSwitchTests(unittest.TestCase):
+    def setUp(self):
+        from bootloom import grub_recovery
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.logs = []
+        self.priv = installer.Priv(str(self.root), log=self.logs.append)
+        self.opts = dict(root=str(self.root), bootloader="grub", yes=True)
+        self.menu = "/boot/grub/grub.cfg"
+        self.theme = "/boot/grub/themes/bootloom"
+        self.backup = grub_recovery
+        self.priv.write("/etc/os-release", "ID=debian\n")
+        self.priv.write(self.menu, "menuentry 'Previous' { true }\n", 0o600)
+        self.priv.write("/etc/default/grub", 'GRUB_THEME="/boot/grub/themes/other/theme.txt"\n', 0o640)
+        self.priv.write("/boot/grub/themes/other/theme.txt", "keep me")
+        self.cfg = config.Config(wallpaper="builtin:solid", base_dir=self.root, resolution="320x180")
+
+    def install(self, **kwargs):
+        installer.install(self.cfg, dict(self.opts, **kwargs), log=self.logs.append, ask=False)
+
+    def snapshot(self):
+        return {str(p.relative_to(self.root)): (p.read_bytes(), p.stat().st_mode)
+                for p in self.root.rglob("*") if p.is_file()}
+
+    def recover(self, dry=False):
+        self.backup.recover(dict(self.opts, dry_run=dry), log=self.logs.append, ask=False)
+
+    def test_block_legacy_before_render_and_report_in_studio(self):
+        from bootloom import studio
+        for path, contents in [
+                ("/etc/onepiece-grub/install.json", "{}"),
+                ("/etc/grub.d/41_onepiece_actions", "#!/bin/sh"),
+                ("/etc/kernel/postrm.d/zzz-onepiece-patch", "#!/bin/sh"),
+                ("/etc/default/grub.d/theme.cfg", "export GRUB_THEME=/other"),
+                ("/etc/bootloom/gallery/verified", "active")]:
+            with self.subTest(path=path):
+                self.priv.write(path, contents, 0o755)
+                before = self.snapshot()
+                with patch.object(installer.build, "build_grub") as render:
+                    for dry_run in (True, False):
+                        with self.assertRaises(installer.GrubConflict):
+                            self.install(dry_run=dry_run)
+                    render.assert_not_called()
+                health = studio._unprivileged_health_checks(str(self.root), "grub")
+                self.assertTrue(any(c["status"] == "fail" and "blocked" in c["title"] for c in health["checks"]))
+                self.assertEqual(before, self.snapshot())
+                self.priv.remove(path)
+                if path.endswith(("install.json", "verified")):
+                    Path(self.priv.path(path)).parent.rmdir()
+        self.priv.write("/etc/default/grub", "# >>> onepiece-grub >>>\n")
+        with self.assertRaisesRegex(installer.GrubConflict, "onepiece"):
+            self.install()
+
+    def test_generated_menu_checks(self):
+        from bootloom import grub_guard
+        good = "set theme=($root)/boot/grub/themes/bootloom/theme.txt\nmenuentry 'Linux' {\n linux /vmlinuz\n}\n"
+        self.assertFalse(grub_guard.menu_problem(good))
+        self.assertIn("theme", grub_guard.menu_problem(good + "set theme=/other/theme.txt\n"))
+        self.assertIn("theme", grub_guard.menu_problem(good.replace("theme.txt", "theme.txt.old")))
+        self.assertFalse(grub_guard.menu_problem(good + 'menuentry "Restart" { reboot }\n'
+                                                        'menuentry "Restart to firmware" { fwsetup }\n'))
+        self.assertIn("Restart", grub_guard.menu_problem(good + 'menuentry "Restart" { reboot }\n' * 2))
+        self.assertIn("No OS", grub_guard.menu_problem(good.replace("linux /vmlinuz", "reboot")))
+        self.assertIn("No OS", grub_guard.menu_problem(good.replace(
+            "linux /vmlinuz", "linux16 /boot/memtest86+.bin\n configfile /boot/grub/custom.cfg")))
+        self.assertFalse(grub_guard.menu_problem(good.replace("linux /vmlinuz", "blscfg")))
+
+    @unittest.skipUnless(HAVE_MKFONT, "grub-mkfont not installed")
+    def test_recovery_point_requires_confirmation_and_survives_an_aborted_uninstall(self):
+        self.install()
+        before = self.snapshot()
+        with patch("builtins.input", return_value="n"), self.assertRaisesRegex(installer.InstallError, "cancelled"):
+            self.backup.recover(dict(self.opts, yes=False), log=self.logs.append)
+        self.assertEqual(before, self.snapshot())
+        installer.uninstall(dict(self.opts, dry_run=True), log=self.logs.append)
+        self.assertTrue(any("removes the previous GRUB recovery point" in msg for msg in self.logs))
+        self.assertEqual(before, self.snapshot())
+        with patch.object(installer, "_regen", side_effect=OSError("fault")), self.assertRaises(OSError):
+            installer.uninstall(self.opts, log=self.logs.append)
+        self.assertEqual(before, self.snapshot())
+        installer.uninstall(self.opts, log=self.logs.append)
+        self.assertFalse(self.backup.available(self.priv))
+
+    @unittest.skipUnless(HAVE_MKFONT, "grub-mkfont not installed")
+    def test_backup_verification_precedes_live_changes(self):
+        before = self.snapshot()
+        with patch.object(self.backup, "_archive_digest", return_value="corrupt"), \
+                patch.object(installer.Priv, "copytree") as publish, \
+                self.assertRaisesRegex(installer.InstallError, "Invalid GRUB recovery point"):
+            self.install()
+        publish.assert_not_called()
+        self.assertEqual(before, self.snapshot())
+
+    @unittest.skipUnless(HAVE_MKFONT, "grub-mkfont not installed")
+    def test_first_install_recover_preview_and_restore_exact_menu(self):
+        before = self.snapshot()
+        self.install(dry_run=True)
+        self.assertEqual(before, self.snapshot())
+        self.install(lock=True, password_value="fixture password")
+        for name in (self.backup.RECORD, self.backup.ARCHIVE):
+            self.assertEqual(self.priv.file_mode(name), 0o600)
+        installed = self.snapshot()
+        self.recover(dry=True)
+        self.assertEqual(installed, self.snapshot())
+        with patch.object(installer, "_regen", side_effect=AssertionError("must not regenerate")):
+            self.recover()
+        self.assertFalse(self.priv.exists(self.theme))
+        before["etc/default/grub.bak-bootloom"] = before["etc/default/grub"]
+        self.assertEqual(before, self.snapshot())
+        with self.assertRaisesRegex(installer.InstallError, "No retained"):
+            self.recover()
+
+    @unittest.skipUnless(HAVE_MKFONT, "grub-mkfont not installed")
+    def test_reinstall_recovers_previous_theme_even_after_failed_restore(self):
+        self.install()
+        first = self.snapshot()
+        self.cfg.title = "A completely different design"
+        self.install()
+        second = self.snapshot()
+        self.assertNotEqual(first, second)
+        write = installer.Priv.write
+
+        def interrupt(priv, path, data, mode=0o644):
+            write(priv, path, data, mode)
+            if path == self.menu:
+                raise OSError("fault after menu replacement")
+
+        with patch.object(installer.Priv, "write", interrupt), self.assertRaises(OSError):
+            self.recover()
+        self.assertEqual(self.snapshot(), second)
+        self.recover()
+        for path in (self.backup.ARCHIVE, self.backup.RECORD):
+            first.pop(path.lstrip("/"))
+        self.assertEqual(self.snapshot(), first)
+
+    @unittest.skipUnless(HAVE_MKFONT, "grub-mkfont not installed")
+    def test_failed_switch_preserves_the_existing_recovery_point(self):
+        self.install()
+        before = self.snapshot()
+        with patch.object(self.backup, "seal", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            self.install()
+        self.assertEqual(before, self.snapshot())
+        self.recover()
+
+    @unittest.skipUnless(HAVE_MKFONT, "grub-mkfont not installed")
+    def test_recovery_refuses_drift_tampering_and_links(self):
+        self.install()
+        for name in (self.menu, installer.DEFAULT_GRUB, self.theme + "/theme.txt",
+                     self.backup.ARCHIVE, self.backup.RECORD):
+            original = self.priv.read(name)
+            mode = self.priv.file_mode(name)
+            self.priv.write(name, original + b"changed", mode)
+            changed = self.snapshot()
+            for dry in (False, True):
+                with self.subTest(name=name, dry=dry), self.assertRaises(installer.InstallError):
+                    self.recover(dry)
+                self.assertEqual(self.snapshot(), changed)
+            self.priv.write(name, original, mode)
+        archive = Path(self.priv.path(self.backup.ARCHIVE))
+        archive.rename(archive.with_suffix(".old"))
+        archive.symlink_to(archive.with_suffix(".old"))
+        with self.assertRaisesRegex(installer.InstallError, "linked"):
+            self.recover()

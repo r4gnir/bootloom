@@ -12,7 +12,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from . import __version__, build, distro, fonts, output, password
+from . import __version__, build, distro, fonts, grub_guard, output, password
 
 NAME = "bootloom"
 BEGIN = "# >>> bootloom >>> (managed block; `bootloom uninstall` removes it)"
@@ -31,6 +31,16 @@ HELPERS = Path(__file__).resolve().parent.parent.parent / "helpers"
 
 class InstallError(Exception):
     pass
+
+
+class GrubConflict(InstallError):
+    """An incompatible integration was found before changing GRUB."""
+
+
+def check_grub_conflicts(priv):
+    problems = grub_guard.conflicts(priv)
+    if problems:
+        raise GrubConflict("GRUB installation blocked. " + " ".join(problems))
 
 
 # ----------------------------------------------------------------- privileged ops
@@ -154,17 +164,25 @@ class Priv:
             if self.fake:
                 with open(self.path(stage), "xb") as stream:
                     os.fchmod(stream.fileno(), mode)
-                    stream.write(data)
+                    if isinstance(data, Path):
+                        with data.open("rb") as src:
+                            shutil.copyfileobj(src, stream)
+                    else:
+                        stream.write(data)
             else:
                 with tempfile.NamedTemporaryFile() as tmp:
-                    tmp.write(data)
-                    tmp.flush()
+                    source = tmp.name
+                    if isinstance(data, Path):
+                        source = str(data)
+                    else:
+                        tmp.write(data)
+                        tmp.flush()
                     if self._is_vfat(path):
-                        self._sudo(["cp", "--no-preserve=all", "--", tmp.name, stage], check=True)
+                        self._sudo(["cp", "--no-preserve=all", "--", source, stage], check=True)
                     else:
                         owner = dest.stat() if dest.exists() else None
                         self._sudo(["install", "-m", f"{mode:o}", "-o", str(owner.st_uid if owner else 0),
-                                    "-g", str(owner.st_gid if owner else 0), "--", tmp.name, stage], check=True)
+                                    "-g", str(owner.st_gid if owner else 0), "--", source, stage], check=True)
             self._sync(stage)
             self._move(stage, path)
             self._sync(parent)
@@ -246,6 +264,8 @@ class Priv:
                 self._rollback()
                 self._discard(JOURNAL)
                 self._sync(STATE_DIR)
+                if backend == "grub" and self._undo:
+                    self.log("Rolled back GRUB file changes. Run ./bootloom doctor --bootloader grub before rebooting.")
                 raise
             # Only discard rollback copies after durable confirmation of success.
             for backup in self._undo.values():
@@ -311,7 +331,8 @@ class Priv:
     def write(self, p, data, mode=0o644):
         if isinstance(data, str):
             data = data.encode("utf-8")
-        self.log(f"  write   {p}  (mode {mode:o}, {len(data)} bytes)")
+        size = data.stat().st_size if isinstance(data, Path) else len(data)
+        self.log(f"  write   {p}  (mode {mode:o}, {size} bytes)")
         if self.dry:
             return
         self._snapshot(p)
@@ -737,9 +758,13 @@ def grub_theme_dir(family, cfg_path):
 
 
 def install_grub(cfg, opts, log=print, ask=True):
+    from . import grub_recovery
+
     root = opts.get("root", "/")
     dry = opts.get("dry_run", False)
     priv = Priv(root, dry, log)
+    check_grub_conflicts(priv)
+    grub_recovery.available(priv)
     existing = read_state(priv) or {}
     check_grub_files(priv, existing)
     set_lock = bool(opts.get("lock"))
@@ -792,7 +817,8 @@ def install_grub(cfg, opts, log=print, ask=True):
             log("    " + managed_block(theme_file, (res.W, res.H), cfg).replace("\n", "\n    ").rstrip())
         console = any(res.info["console"])
         patch_needed = needs_patcher(cfg, lock, console)
-        targets = [theme_dir, SCRIPT_MAIN, DEFAULT_GRUB, state_path("grub")]
+        targets = [theme_dir, SCRIPT_MAIN, DEFAULT_GRUB, state_path("grub"),
+                   grub_recovery.ARCHIVE, grub_recovery.RECORD]
         if old and not priv.exists(DEFAULT_GRUB + ".bak-bootloom"):
             targets.append(DEFAULT_GRUB + ".bak-bootloom")
         if set_lock:
@@ -805,6 +831,11 @@ def install_grub(cfg, opts, log=print, ask=True):
             targets.append(cfg_path)
         check_theme(priv, theme_dir, existing)
         with priv.transaction("grub", targets):
+            if not dry:
+                check_grub_conflicts(priv)
+                check_grub_files(priv, existing)
+                check_theme(priv, theme_dir, existing)
+            digest = grub_recovery.save(priv, cfg_path, theme_dir)
             if old and not priv.exists(DEFAULT_GRUB + ".bak-bootloom"):
                 priv.write(DEFAULT_GRUB + ".bak-bootloom", old, defaults_mode)
             priv.copytree(built, theme_dir)
@@ -832,16 +863,33 @@ def install_grub(cfg, opts, log=print, ask=True):
                 patcher=patch_needed, patcher_path=priv.patcher, lock=bool(lock),
                 hooks=bool(patch_needed and F["kernel_hooks"])), indent=2) + "\n")
             _regen(priv, patch_needed, mkconfig, cfg_path, opts)
+            if not dry and not priv.fake and not opts.get("no_regen"):
+                verify_grub_install(priv, cfg_path)
+            grub_recovery.seal(priv, cfg_path, theme_dir, digest)
     if dry:
         log("\nDry run: nothing was changed.")
     else:
-        log("\nDone. Reboot to see the theme.")
+        if opts.get("no_regen"):
+            log("\nTheme files installed. Menu regeneration and final checks were skipped. Do not reboot yet.")
+        else:
+            log("\nInstalled. Before rebooting, run ./bootloom doctor --bootloader grub")
+        log(f"To undo this install, inspect {grub_recovery.PREVIEW} and then run {grub_recovery.RESTORE}")
         if patch_needed:
             log("Tip: after editing /etc/default/grub run `bootloom apply` instead of plain update-grub, "
                 "so entry rules / password exemptions are re-applied.")
         if lock:
             log("Password lock is on: 'e' and 'c' now ask for the password; booting entries does not.")
     return res
+
+
+def verify_grub_install(priv, cfg_path):
+    """A syntax-valid menu can still point to the wrong theme or lose its OS."""
+    text = (priv.read(cfg_path) or b"").decode("utf-8", "replace")
+    problem = grub_guard.menu_problem(text)
+    if problem:
+        raise InstallError(problem)
+    if not doctor_grub(dict(root=priv.root, verifying=True), log=priv.log):
+        raise InstallError("Post-install GRUB checks failed. Rolling back before reboot.")
 
 
 def _regen(priv, patch_needed, mkconfig, cfg_path, opts):
@@ -965,15 +1013,20 @@ def apply_grub(opts, log=print):
     if not st:
         raise InstallError("nothing installed yet; run `bootloom install` first")
     check_target(priv, "grub", st["cfg"], opts)
+    check_grub_conflicts(priv)
     check_grub_files(priv, st)
     defaults = (priv.read(DEFAULT_GRUB) or b"").decode("utf-8")
     _check_inherited_default(priv, opts, st["cfg"], defaults)
     with priv.transaction("grub", [st["cfg"]]):
         _regen(priv, st["patcher"], st["mkconfig"], st["cfg"], opts)
+        if not priv.dry and not priv.fake and not opts.get("no_regen"):
+            verify_grub_install(priv, st["cfg"])
     log("grub.cfg regenerated.")
 
 
 def uninstall_grub(opts, log=print):
+    from . import grub_recovery
+
     priv = Priv(opts.get("root", "/"), opts.get("dry_run", False), log)
     st = read_state(priv)
     if not st:
@@ -995,7 +1048,10 @@ def uninstall_grub(opts, log=print):
     check_theme(priv, theme_dir, st)
     targets = [DEFAULT_GRUB, SCRIPT_MAIN, SCRIPT_PASS, priv.patcher, *HOOKS, theme_dir,
                f"{STATE_DIR}/patch.json", state_path("grub"), cfg_path]
+    if grub_recovery.available(priv):
+        targets.extend((grub_recovery.RECORD, grub_recovery.ARCHIVE))
     with priv.transaction("grub", targets):
+        grub_recovery.retire(priv)
         if BEGIN in old:
             priv.write(DEFAULT_GRUB, without_block(old), priv.file_mode(DEFAULT_GRUB))
         for p in (SCRIPT_MAIN, SCRIPT_PASS, priv.patcher, "/etc/kernel/postinst.d/zzz-bootloom-patch",
@@ -1062,9 +1118,8 @@ def doctor_grub(opts, log=print):
         ok = ok and bool(good)
         log(("  [ ok ] " if good else "  [FAIL] ") + msg + (f"\n         -> {fix}" if (fix and not good) else ""))
 
-    if priv.exists("/etc/onepiece-grub"):
-        rep(False, "legacy onepiece-grub installation detected in /etc/onepiece-grub",
-            "remove legacy /etc/onepiece-grub, /etc/grub.d/*onepiece*, /usr/local/sbin/onepiece-grub-patch, and its block in /etc/default/grub")
+    for problem in grub_guard.conflicts(priv):
+        rep(False, problem)
     st = read_state(priv)
     rep(st is not None, "bootloom is installed", "run: bootloom install")
     fam = (st or {}).get("family") or distro.detect(distro.read_os_release(opts.get("root", "/") if priv.fake else "/"))[0] or "generic"
@@ -1102,6 +1157,10 @@ def doctor_grub(opts, log=print):
             "disable remember_last / GRUB_SAVEDEFAULT on Btrfs/ZFS/LVM to prevent 'sparse file not allowed'")
     cfgtxt = (priv.read(cfgp) or b"").decode("utf-8", "replace")
     if cfgtxt:
+        if st and not opts.get("verifying"):
+            problem = grub_guard.menu_problem(cfgtxt)
+            if problem:
+                rep(False, problem)
         rep("bootloom/theme.txt" in cfgtxt, "grub.cfg points at the theme", "run: bootloom apply")
         rep("background_image" in cfgtxt, "grub.cfg repaints the wallpaper behind the boot console (no black box)",
             "run: bootloom apply")
@@ -1119,7 +1178,14 @@ def doctor_grub(opts, log=print):
     native = distro.detect_resolution()
     if native and native[0] >= 2560 and 'GRUB_GFXMODE="3840' in default:
         log("  [info] 4K GRUB_GFXMODE detected; if menu text looks small, set resolution = 1080p or font_scale = 1.2")
-    log("\nAll good." if ok else "\nSome checks failed; see the hints above.")
+    if not opts.get("verifying"):
+        from . import grub_recovery
+        try:
+            if grub_recovery.available(priv):
+                log(f"  [info] Inspect the previous GRUB recovery point with {grub_recovery.PREVIEW}")
+        except InstallError as exc:
+            rep(False, str(exc))
+        log("\nAll good." if ok else "\nSome checks failed; see the hints above.")
     return ok
 
 
