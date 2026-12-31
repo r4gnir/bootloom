@@ -24,7 +24,7 @@
   "src/bootloom/errors.py": "6fd098fb8a97c6484358fa004648551e5b3d791c44eb55b86986bb4d2ff15e07",
   "src/bootloom/fonts.py": "fb9e68d346fdeed84bcc0af584ac27a18cea66379127f9967660aa3cf73c3ffe",
   "src/bootloom/github.py": "c51ef5b3d3ace2145411f68f475cd5c29b28a8889b840f5af7e3ab1ac6234eae",
-  "src/bootloom/grub_guard.py": "662d96d660b045f92c0e4f85242f2775e23e9c255ac266720bfcdc334e8d4c33",
+  "src/bootloom/grub_guard.py": "ed8e0fd5a2ddb87c34dfa28f20ec1ca981b47e364e7d2378e7c1d862a94b0168",
   "src/bootloom/grub_recovery.py": "ba4f295a16e3728ecab2fc3fe44b304ee2c84b792fc4c87d0c7e3c0e2298bd4b",
   "src/bootloom/iconpacks.py": "47e5058f0a6aaa24ff4f67394745b2564802905daed34ecf82ecacb563b59b24",
   "src/bootloom/icons.py": "5649142d367c639afd105d13627aa8b037553a075394df9c2bb9e6832979a1c6",

@@ -366,6 +366,13 @@ class GrubSwitchTests(unittest.TestCase):
         self.assertIn("No usable BLS", grub_guard.menu_problem(bls_cfg, priv=priv))
         (root / "boot/vmlinuz-linux").write_bytes(b"kernel")
         self.assertEqual(grub_guard.menu_problem(bls_cfg, priv=priv), "")
+        # Single-partition installs (e.g. Fedora Cloud btrfs) reference /boot/vmlinuz-... directly.
+        (entries / "linux.conf").write_text("title Fedora\nlinux /boot/vmlinuz-linux\n")
+        self.assertEqual(grub_guard.menu_problem(bls_cfg, priv=priv), "")
+        # Arbitrary paths outside /boot must never satisfy the BLS kernel check.
+        (root / "etc/passwd").write_text("root:x:0:0::/root:/bin/sh\n")
+        (entries / "linux.conf").write_text("title Bad\nlinux /etc/passwd\n")
+        self.assertIn("No usable BLS", grub_guard.menu_problem(bls_cfg, priv=priv))
 
         if os.geteuid() != 0:
             secret_dir = root / "etc/bootloom"

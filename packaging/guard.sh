@@ -130,7 +130,14 @@ menu_signature() (
             [ -s "$item" ] && [ ! -L "$item" ] || continue
             kernel=$(awk '$1=="linux" || $1=="efi" {print $2; exit}' "$item")
             case "$kernel" in ""|*..*|*memtest*) continue ;; esac
-            [ -s "/boot/${kernel#/}" ] || continue
+            krel="${kernel#/}"
+            if [ -s "/boot/$krel" ]; then
+                :
+            elif [ "${krel#boot/}" != "$krel" ] && [ -s "/$krel" ]; then
+                :
+            else
+                continue
+            fi
             sha256sum "$item" >> "$2"
             found=yes
         done

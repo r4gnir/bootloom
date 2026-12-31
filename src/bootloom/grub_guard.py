@@ -63,12 +63,17 @@ def bls_problems(priv, text):
                 break
         if not kernel or ".." in kernel or "memtest" in kernel.lower():
             continue
-        kpath = priv._safe_path("/boot/" + kernel.lstrip("/"))
-        try:
-            if kpath.is_file() and kpath.stat().st_size > 0:
-                return ""
-        except OSError:
-            continue
+        rel = kernel.lstrip("/")
+        candidates = [priv._safe_path("/boot/" + rel)]
+        if rel.startswith("boot/"):
+            # Single-partition installs (e.g. Fedora Cloud btrfs) emit `linux /boot/vmlinuz-...`.
+            candidates.append(priv._safe_path("/" + rel))
+        for kpath in candidates:
+            try:
+                if kpath.is_file() and kpath.stat().st_size > 0:
+                    return ""
+            except OSError:
+                continue
     return "No usable BLS entries with an existing kernel file under /boot. Verify /boot/loader/entries before rebooting."
 
 
