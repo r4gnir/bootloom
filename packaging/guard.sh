@@ -146,7 +146,7 @@ menu_signature() (
 )
 
 check_theme_menu() {
-    last_theme=$(grep -E '^[[:space:]]*set[[:space:]]+theme=' "$1" | tail -n 1 || true)
+    last_theme=$(awk '/^[[:space:]]*set[[:space:]]+theme=/ {t=$0} END {print t}' "$1")
     printf '%s\n' "$last_theme" | grep -Eq '/themes/bootloom/([^/[:space:]]+/)*theme\.txt' ||
         fail "Menu does not load Bootloom as the final theme. Check GRUB_THEME and /etc/grub.d."
     for act in Restart Shutdown; do

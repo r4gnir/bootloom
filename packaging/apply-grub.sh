@@ -131,7 +131,7 @@ menu_signature "$cfg" "$work/before"
 if [ "$old" = yes ]; then check_theme_menu "$cfg"; fi
 if [ "$action" = doctor ]; then
     [ -s "$dest/theme.txt" ] || fail "Missing or empty $dest/theme.txt."
-    last_widget=$(grep -E '^\+[[:space:]]+[A-Za-z0-9_]+' "$dest/theme.txt" | tail -n 1 | awk '{print $2}' || true)
+    last_widget=$(awk '/^\+[[:space:]]+[A-Za-z0-9_]+/ {w=$2} END {print w}' "$dest/theme.txt")
     [ "$last_widget" = "image" ] || fail "panel.png is not listed last in $dest/theme.txt."
     for face in main small title; do
         [ -s "$dest/$face.pf2" ] || fail "Missing or empty font $dest/$face.pf2."
