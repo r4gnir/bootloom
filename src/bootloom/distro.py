@@ -189,16 +189,20 @@ def _unquote_word(word):
     return "".join(out)
 
 
-def list_menu_entries(cfg_path=None):
-    """Read-only parse of grub.cfg returning top-level/submenu entries for UI/wizard selection."""
+def list_menu_entries_status(cfg_path=None):
+    """Read-only parse of grub.cfg returning (entries, error_kind: ''|'missing'|'permission'|'error')."""
     if cfg_path is None:
         fam, _ = detect(read_os_release("/"))
         cfg_path = resolve_cfg(fam if fam and not fam.startswith("unsupported:") else "generic", "/")
     try:
         with open(cfg_path, encoding="utf-8", errors="replace") as f:
             text = f.read()
+    except PermissionError:
+        return [], "permission"
+    except FileNotFoundError:
+        return [], "missing"
     except OSError:
-        return []
+        return [], "error"
     entries = []
     top_idx = 0
     for ln in text.splitlines():
@@ -221,4 +225,9 @@ def list_menu_entries(cfg_path=None):
         ))
         if top_level:
             top_idx += 1
-    return entries
+    return entries, ""
+
+
+def list_menu_entries(cfg_path=None):
+    """Read-only parse of grub.cfg returning top-level/submenu entries for UI/wizard selection."""
+    return list_menu_entries_status(cfg_path)[0]

@@ -10,12 +10,13 @@ from pathlib import Path
 import re
 import secrets
 import shlex
+import shutil
 import tempfile
 import threading
 import urllib.parse
 import webbrowser
 
-from . import (__version__, artwork, bootloaders, build, bundles, colors, config, cp437, distro, draw, fonts,
+from . import (__version__, artwork, bootloaders, build, bundles, colors, config, cp437, distro, draw, errors, fonts,
                github, grub_guard, grub_recovery, iconpacks, icons, installer, layouts, pngio, presets, preview,
                qemu_preview, scenes, wallpapers)
 from .bootloaders import limine as limine_mod
@@ -144,10 +145,19 @@ def _dict_to_cfg(data, base_dir):
             continue
         val = data[k]
         if k in ("blur_radius", "panel_shadow", "min_opacity", "refind_tile_transparency",
-                 "panel_radius", "panel_border", "timeout"):
+                 "panel_radius", "panel_border"):
             if type(val) is not int and not (isinstance(val, str) and val.isdecimal()):
-                raise config.ConfigError(f"{k} must be a whole number.")
+                raise config.ConfigError(f"{k} must be a whole number.", field=k)
             val = int(val)
+        elif k == "timeout":
+            if val is None or (isinstance(val, str) and val.strip().lower() in ("", "keep")):
+                val = None
+            elif type(val) is int:
+                pass
+            elif isinstance(val, str) and val.strip().isdecimal():
+                val = int(val.strip())
+            else:
+                raise config.ConfigError("timeout must be 'keep' or a whole number (0-3600).", field=k)
         elif k == "font_scale":
             if type(val) not in (int, float, str):
                 raise config.ConfigError("font_scale must be a number.")
@@ -213,31 +223,37 @@ def _check_entry_rules(cfg, entries):
     """Catch known GRUB conflicts before saving. Regeneration checks the final menu."""
     top = [entry for entry in entries if entry["top_level"]]
     hidden = installer.active_hide_list(cfg)
-    default = cfg.default_entry.strip().split(">")[0]
+    raw_default = cfg.default_entry.strip()
+    default = raw_default.split(">")[0]
+
+    if (cfg.remember_last or default.lower() == "saved") and (hidden or cfg.names):
+        raise config.ConfigError("Choose a fixed GRUB default before hiding or renaming entries.", field="default_entry")
+    if default.lower() == "keep" and not cfg.remember_last:
+        if top and all(any(_matches_entry(e["title"], p) for p in hidden) for e in top):
+            raise config.ConfigError("Keep at least one bootable entry visible.", field="hide_entries")
+        return
 
     def removed(title):
         return any(_matches_entry(title, prefix) for prefix in hidden)
 
-    if (cfg.remember_last or default == "saved") and (hidden or cfg.names):
-        raise config.ConfigError("Choose a fixed GRUB default before hiding or renaming entries.")
     if default.isdigit():
         index = int(default)
         if any(removed(item["title"]) for item in top[:index + 1]):
-            raise config.ConfigError("Hiding this entry would remove or shift the numeric GRUB default.")
+            raise config.ConfigError("Hiding this entry would remove or shift the numeric GRUB default.", field="default_entry")
     else:
         if removed(default):
-            raise config.ConfigError("Cannot hide the default entry. Choose another default first.")
+            raise config.ConfigError("Cannot hide the default entry. Choose another default first.", field="default_entry")
         if any(_matches_entry(default, key) and key != value for key, value in cfg.names.items()):
-            raise config.ConfigError("Choose a stable ID or index before renaming the default entry.")
+            raise config.ConfigError("Choose a stable ID or index before renaming the default entry.", field="default_entry")
         if any(_matches_entry(default, value) and key != value for key, value in cfg.names.items()):
-            raise config.ConfigError("A rename could duplicate the default title. Choose a unique name.")
-    if ">" not in cfg.default_entry and cfg.write_default and not cfg.remember_last:
+            raise config.ConfigError("A rename could duplicate the default title. Choose a unique name.", field="names")
+    if ">" not in raw_default and cfg.write_default and not cfg.remember_last:
         candidates = (top[int(default):int(default) + 1] if default.isdigit()
                       else [e for e in top if e["title"] == default])
         if len(candidates) > 1 or any(e["kind"] != "menuentry" for e in candidates):
-            raise config.ConfigError("Choose one bootable entry, not a submenu or duplicate title.")
+            raise config.ConfigError("Choose one bootable entry, not a submenu or duplicate title.", field="default_entry")
     if top and all(removed(e["title"]) for e in top):
-        raise config.ConfigError("Keep at least one bootable entry visible.")
+        raise config.ConfigError("Keep at least one bootable entry visible.", field="hide_entries")
 
 
 def _list_local_wallpapers(base_dir):
@@ -360,10 +376,22 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
     fs, dev, mp = distro.boot_filesystem(os.path.dirname(cfg_target), mounts_file=str(mounts_p))
     installed = False
     lock_present = False
-    pending = _root_path(root, installer.JOURNAL).exists()
+    pending = False
+    pending_unknown = False
+    pending_p = _root_path(root, installer.JOURNAL)
+    try:
+        pending_p.lstat()
+        pending = True
+    except FileNotFoundError:
+        pending = False
+    except PermissionError:
+        pending_unknown = True
     recovery = False
     if pending:
         add("fail", "Interrupted Bootloom operation", installer.PENDING)
+    elif pending_unknown:
+        add("unknown", "Cannot inspect recovery journal",
+            "Run `sudo ./bootloom doctor` to check whether /etc/bootloom has a pending operation.")
 
     if target_id == "refind":
         rp = backends["refind"].resolve_paths(root=root)
@@ -404,7 +432,13 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
             inspection = installer.Priv(root, dry=True, log=lambda *_: None)
             for problem in grub_guard.conflicts(inspection):
                 add("fail", "GRUB installation blocked", problem)
+            if "/etc/bootloom" in inspection.unknown:
+                add("unknown", "Protected /etc/bootloom directory",
+                    "Studio stays unprivileged and cannot inspect /etc/bootloom. Run `sudo ./bootloom doctor` to verify.")
             recovery = grub_recovery.available(inspection) and not pending
+        except PermissionError:
+            add("unknown", "Protected /etc/bootloom directory",
+                "Run `sudo ./bootloom doctor` to inspect gallery ownership and recovery points.")
         except (installer.InstallError, OSError) as error:
             add("fail", "Cannot check GRUB settings", str(error))
         default_p = _root_path(root, installer.DEFAULT_GRUB)
@@ -462,8 +496,10 @@ def _unprivileged_health_checks(root="/", bootloader_pref="auto"):
                 "grub.cfg references Bootloom theme" if has_theme else "grub.cfg does not reference Bootloom yet",
                 f"Checked {cfg_target}.")
         else:
-            add("unknown", f"Cannot inspect {cfg_target}",
-                "This file is missing or inaccessible to Studio.")
+            _, err_kind = distro.list_menu_entries_status(str(cfg_p))
+            detail = ("Protected by root permissions. Run `sudo ./bootloom doctor` or enter an entry index/ID manually."
+                      if err_kind == "permission" else "This file is missing or inaccessible to Studio.")
+            add("unknown", f"Cannot inspect {cfg_target}", detail)
 
         lock_file = _root_path(root, installer.SCRIPT_PASS)
         try:
@@ -531,6 +567,8 @@ class StudioState:
         self._cache_dir = tempfile.TemporaryDirectory(prefix="bootloom-studio-cache-")
         self._bg_cache = {}
         self._font_cache = {}
+        self._inspected_bundles = {}
+        self._title_migrated = False
         self._preview_dir = None
         self._last_build = None
 
@@ -545,7 +583,22 @@ class StudioState:
             self._discard_build()
             self._bg_cache.clear()
             self._font_cache.clear()
+            self._inspected_bundles.clear()
             self._cache_dir.cleanup()
+
+    def cache_bundle_bytes(self, raw):
+        token = secrets.token_urlsafe(18)
+        with self.lock:
+            self._inspected_bundles[token] = bytes(raw)
+            while len(self._inspected_bundles) > 2:
+                self._inspected_bundles.pop(next(iter(self._inspected_bundles)))
+        return token
+
+    def get_cached_bundle(self, token):
+        if not token or not isinstance(token, str):
+            return None
+        with self.lock:
+            return self._inspected_bundles.get(token)
 
     def cached_wallpaper(self, wp, key, pw, ph, stretch=False):
         """Keep at most three generated PNGs. Never evict or rewrite the source."""
@@ -556,6 +609,7 @@ class StudioState:
         cache = Path(self._cache_dir.name)
         if wp.suffix.lower() == ".png" and pngio.png_size(wp) == (pw, ph):
             return wp
+        dst = cache / (secrets.token_hex(16) + ".png")
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             src = wp
             if wp.suffix.lower() != ".png":
@@ -563,11 +617,13 @@ class StudioState:
                 src = wallpapers.convert_to_png(wp, Path(tmp) / "converted.png")
                 if src is None:
                     return None
-            w, h, rows = pngio.iter_png_rows(src)
-            dst = cache / (secrets.token_hex(16) + ".png")
+            w, h = pngio.png_size(src)
             if src != wp and (w, h) == (pw, ph):
                 src.replace(dst)
+            elif w * h >= 200_000 and wallpapers.resize_cover_native(src, dst, pw, ph, stretch=stretch) is not None:
+                pass
             else:
+                _, _, rows = pngio.iter_png_rows(src)
                 scaled = pngio.iter_resize_cover(w, h, rows, pw, ph, stretch=stretch)
                 pngio.write_png(dst, pw, ph, scaled, compress_level=1)
         if len(self._bg_cache) >= 3:
@@ -619,8 +675,24 @@ class StudioState:
         return _dict_to_cfg(body["config"], self.base_dir) if "config" in body else self.load_cfg()
 
     def load_cfg(self):
+        self._title_migrated = False
         if self.conf_path.is_file():
-            return config.load(self.conf_path)
+            try:
+                return config.load(self.conf_path)
+            except config.ConfigError as exc:
+                if exc.field != "title":
+                    raise
+                import configparser
+                import io
+                text = self.conf_path.read_text(encoding="utf-8")
+                parser = configparser.ConfigParser(interpolation=None)
+                parser.read_string(text)
+                if parser.has_option("theme", "title"):
+                    parser.set("theme", "title", config.normalize_legacy_title(parser.get("theme", "title")))
+                buf = io.StringIO()
+                parser.write(buf)
+                self._title_migrated = True
+                return config.parse(buf.getvalue(), base_dir=self.conf_path.resolve().parent)
         return bundles.initial_design(self.base_dir)
 
     def meta(self):
@@ -634,7 +706,12 @@ class StudioState:
             cfg.bootloader if cfg.bootloader != "auto"
             else (report.active.id if (report.active and report.active.supported) else "grub")
         )
-        sys_entries = backends[active_id].list_entries(root=self.root) if active_id in backends else []
+        entries_error = ""
+        if active_id == "grub":
+            cfg_p = _root_path(self.root, diag["distro"]["cfg_path"])
+            sys_entries, entries_error = distro.list_menu_entries_status(str(cfg_p))
+        else:
+            sys_entries = backends[active_id].list_entries(root=self.root) if active_id in backends else []
         # A saved preview target can differ from the detected loader. Keep real
         # GRUB entries available when the user switches back to automatic.
         detected_grub = (backends["grub"].list_entries(root=self.root)
@@ -646,6 +723,16 @@ class StudioState:
             auto_resolution=f"{self.auto_res[0]}x{self.auto_res[1]}",
             max_image_bytes=build.MAX_IMAGE_BYTES,
             max_image_pixels=pngio.MAX_PIXELS,
+            title_max_len=config.TITLE_MAX_LEN,
+            title_pattern=config.TITLE_PATTERN,
+            title_allowed_desc=config.TITLE_ALLOWED_DESC,
+            title_migrated=self._title_migrated,
+            native_jpeg_convert=bool(shutil.which("ffmpeg") or shutil.which("magick") or shutil.which("convert")),
+            entries_error=entries_error,
+            custom_icon_thumbs={
+                cls: _icon_thumb_b64(self.base_dir, path_s)
+                for cls, path_s in cfg.icon_map.items()
+            },
             resolution_aliases=config.RES_ALIASES,
             resolution_min=[config.MIN_W, config.MIN_H],
             limine_double_width=limine_mod.BACKEND.DOUBLE_WIDTH,
@@ -700,6 +787,7 @@ class StudioState:
                          unwritable_grubenv=distro.is_unwritable_grubenv_fs(fs, dev or "")),
             system_check=diag,
             qemu_available=qemu_preview.available(),
+            qemu_missing_tools=qemu_preview.missing_tools(),
             sample_entries=[
                 dict(index=i, title=name, icon=cls)
                 for i, (name, cls) in enumerate(preview.SAMPLE)
@@ -712,15 +800,31 @@ class StudioState:
         )
 
 
-def _review_commands(backend_id, conf_path, root):
+def _icon_thumb_b64(base_dir, spec):
+    p = Path(spec).expanduser()
+    if not p.is_absolute():
+        p = Path(base_dir) / p
+    try:
+        if p.is_file() and p.stat().st_size <= 1_000_000:
+            raw = p.read_bytes()
+            if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                return base64.b64encode(raw).decode("ascii")
+    except OSError:
+        pass
+    return ""
+
+
+def _review_commands(backend_id, conf_path, root, *, dry_sudo=False):
     """A fixture plan must never suggest commands that target the running system."""
     if str(root) != "/":
-        return dict(command="", dry_command="", restore_command="", recovery_command="")
+        return dict(command="", dry_command="", doctor_command="", restore_command="", recovery_command="")
     flags = f" --bootloader {backend_id}"
     if conf_path != Path("theme.conf"):
         flags += " --conf " + shlex.quote(str(conf_path))
+    dry_prefix = "sudo " if dry_sudo else ""
     return dict(command=f"sudo ./bootloom install{flags}",
-                dry_command=f"./bootloom install{flags} --dry-run",
+                dry_command=f"{dry_prefix}./bootloom install{flags} --dry-run",
+                doctor_command=f"sudo ./bootloom doctor{flags}",
                 recovery_command=grub_recovery.PREVIEW if backend_id == "grub" else "",
                 restore_command=f"sudo ./bootloom uninstall --bootloader {backend_id}")
 
@@ -744,14 +848,28 @@ def make_handler(state):
                 # response on the same socket would fail again.
                 self.close_connection = True
 
-        def _read_json(self):
+        def _read_body_bytes(self, limit):
             ln = int(self.headers.get("Content-Length", "0"))
+            if ln < 0 or ln > limit:
+                raise ValueError("request body too large")
+            return self.rfile.read(ln) if ln else b""
+
+        def _send_error_json(self, exc, *, default_status=None, field=None):
+            msg, hint, status, err_field = errors.describe_error(exc, field=field)
+            if default_status is not None and status == 400:
+                status = default_status
+            payload = {"error": msg}
+            if hint:
+                payload["hint"] = hint
+            if err_field:
+                payload["field"] = err_field
+            self._send_json(payload, status)
+
+        def _read_json(self):
             limit = 60_000_000
             if urllib.parse.urlparse(self.path).path == "/api/bundles/inspect":
                 limit = 4 * ((bundles.MAX_BUNDLE_BYTES + 2) // 3) + 1_000_000
-            if ln < 0 or ln > limit:
-                raise ValueError("request body too large")
-            raw = self.rfile.read(ln)
+            raw = self._read_body_bytes(limit)
             return json.loads(raw.decode("utf-8")) if raw else {}
 
         def _check_csrf(self):
@@ -766,6 +884,7 @@ def make_handler(state):
                 page = UI_PATH.read_text(encoding="utf-8")
                 live = str(state.root) == "/"
                 page = page.replace("__PASSWORD_COMMAND__", "sudo ./bootloom password" if live else "Disabled for test roots")
+                page = page.replace("__SUDO_CLI__", "sudo ./bootloom" if live else "./bootloom")
                 for name in ("studio.css", "studio.js", "studio_review.js"):
                     page = page.replace("/*" + name + "*/", UI_PATH.with_name(name).read_text(encoding="utf-8"))
                 html = page.replace("__BOOTLOOM_TOKEN__", state.token).encode("utf-8")
@@ -842,7 +961,7 @@ def make_handler(state):
                     self.end_headers()
                     self.wfile.write(png_bytes)
                 except iconpacks.IconPackError as e:
-                    self._send_json({"error": str(e)}, 404)
+                    self._send_error_json(e, default_status=404)
                 return
             if parsed.path == "/api/iconpacks/items":
                 qs = urllib.parse.parse_qs(parsed.query)
@@ -853,7 +972,7 @@ def make_handler(state):
                     items = iconpacks.list_pack_items(pack, base_dir=state.base_dir)
                     self._send_json(dict(pack=pack, items=items, light_bg=bool(meta.get("light_bg", False))))
                 except iconpacks.IconPackError as e:
-                    self._send_json({"error": str(e)}, 404)
+                    self._send_error_json(e, default_status=404)
                 return
             if parsed.path == "/api/iconpacks/browse":
                 qs = urllib.parse.parse_qs(parsed.query)
@@ -863,7 +982,7 @@ def make_handler(state):
                     dirs = iconpacks.list_repo_icon_dirs(repo, refresh=refresh)
                     self._send_json(dict(dirs=dirs))
                 except iconpacks.IconPackError as e:
-                    self._send_json({"error": str(e)}, 400)
+                    self._send_error_json(e)
                 return
             if parsed.path == "/api/themes":
                 self._send_json(dict(themes=_themes_payload(state)))
@@ -897,7 +1016,7 @@ def make_handler(state):
                     items = wallpapers.filter_wallpapers(files, query=q, png_only=png_only, limit=60)
                     self._send_json(dict(items=items, total=len(files)))
                 except wallpapers.WallpaperError as e:
-                    self._send_json({"error": str(e)}, 400)
+                    self._send_error_json(e)
                 return
             self._send_json({"error": "not found"}, 404)
 
@@ -905,10 +1024,18 @@ def make_handler(state):
             if not self._check_csrf():
                 return
             parsed = urllib.parse.urlparse(self.path)
+            ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            is_binary = ctype == "application/octet-stream" and parsed.path in ("/api/upload-wallpaper", "/api/upload-icon")
+            raw_binary = b""
+            body = {}
             try:
-                body = self._read_json()
+                if is_binary:
+                    limit = build.MAX_IMAGE_BYTES if parsed.path == "/api/upload-wallpaper" else 1_000_000
+                    raw_binary = self._read_body_bytes(limit)
+                else:
+                    body = self._read_json()
             except (ValueError, UnicodeDecodeError) as e:
-                self._send_json({"error": f"bad request: {e}"}, 400)
+                self._send_error_json(e)
                 return
 
             try:
@@ -1005,15 +1132,19 @@ def make_handler(state):
                     extra = {"built": built} if backend.id == "limine" else {}
                     plan_meta = backend.dry_run_plan(cfg, root=state.root, **extra)
                     unresolved = cfg.bootloader == "auto" and not detection.active
-                    unknown = [line.strip() for line in logs if line.strip().startswith("unknown:")]
+                    unknown_paths = [line.strip() for line in logs if line.strip().startswith("unknown:")]
+                    unknown = list(unknown_paths)
                     if unresolved:
                         unknown.append("No bootloader detected. Showing a GRUB preview only.")
                     saved = state.conf_path.is_file() and config.dump(state.load_cfg()) == config.dump(cfg)
                     self._send_json(dict(
                         plan="\n".join(logs),
-                        **_review_commands(backend.id, state.conf_path, state.root),
+                        **_review_commands(backend.id, state.conf_path, state.root, dry_sudo=bool(unknown_paths)),
+                        dry_requires_sudo=bool(unknown_paths),
                         fixture_root=str(state.root) != "/",
                         saved=saved, unknown=unknown,
+                        unknown_paths=unknown_paths,
+                        unresolved_loader=unresolved,
                         bootloader=backend.id,
                         bootloader_name=backend.name,
                         theme_dir=plan_meta["theme_dir"],
@@ -1028,11 +1159,20 @@ def make_handler(state):
                     return
 
                 if parsed.path == "/api/bundles/inspect":
-                    raw = base64.b64decode(body.get("zip_b64", ""), validate=True)
-                    if len(raw) > bundles.MAX_BUNDLE_BYTES:
-                        raise ValueError("bundle archive exceeds size limit")
+                    inspect_id = str(body.get("inspect_id") or "").strip()
+                    if inspect_id:
+                        raw = state.get_cached_bundle(inspect_id)
+                        if raw is None:
+                            raise bundles.BundleError("Uploaded theme session expired. Choose the .bootloom file again.")
+                    else:
+                        raw = base64.b64decode(body.get("zip_b64", ""), validate=True)
+                        if len(raw) > bundles.MAX_BUNDLE_BYTES:
+                            raise ValueError("bundle archive exceeds size limit")
+                        inspect_id = state.cache_bundle_bytes(raw)
                     apply_to_studio = bool(body.get("apply", False))
                     save_to_lib = bool(body.get("save_to_library", False))
+                    overwrite = bool(body.get("overwrite", False))
+                    custom_name = str(body.get("name") or "").strip()
                     with tempfile.TemporaryDirectory(prefix="bootloom-import-") as tmp:
                         zpath = Path(tmp) / "bundle.bootloom"
                         zpath.write_bytes(raw)
@@ -1043,14 +1183,47 @@ def make_handler(state):
                         prev_b64 = ""
                         if (exdir / "preview.png").is_file():
                             prev_b64 = base64.b64encode((exdir / "preview.png").read_bytes()).decode("ascii")
+                        target_slug = bundles.slugify_theme_name(
+                            custom_name or manifest.get("slug") or manifest.get("name") or "imported-theme"
+                        )
+                        existing_match = next((t for t in bundles.list_local_themes(state.base_dir) if t["slug"] == target_slug), None)
+                        conflict = dict(
+                            exists=existing_match is not None,
+                            builtin=bool(existing_match and existing_match.get("builtin")),
+                            slug=target_slug,
+                        )
                         if save_to_lib:
-                            slug = bundles.slugify_theme_name(
-                                manifest.get("slug") or manifest.get("name") or body.get("name") or "imported-theme"
-                            )
-                            lib_dir = bundles.writable_themes_dir(state.base_dir) / slug
-                            if lib_dir.exists() or any(t["slug"] == slug for t in bundles.list_local_themes(state.base_dir)):
-                                raise bundles.BundleError("theme name already exists, choose a different name")
-                            bundles.import_bundle(zpath, lib_dir)
+                            if conflict["builtin"]:
+                                raise bundles.BundleError("built-in repo themes cannot be overwritten; choose a different name")
+                            if conflict["exists"] and not overwrite:
+                                raise bundles.BundleError(
+                                    f"theme '{target_slug}' already exists. Choose a different name or enable overwrite."
+                                )
+                            lib_root = bundles.writable_themes_dir(state.base_dir)
+                            lib_dir = lib_root / target_slug
+                            if conflict["exists"] and overwrite:
+                                import uuid
+                                stage = lib_root / f".bootloom-stage-{uuid.uuid4().hex}"
+                                backup = lib_root / f".bootloom-backup-{uuid.uuid4().hex}"
+                                bundles.import_bundle(zpath, stage)
+                                if custom_name:
+                                    manifest_upd = dict(manifest, name=custom_name, slug=target_slug)
+                                    (stage / "manifest.json").write_text(json.dumps(manifest_upd, indent=2) + "\n", encoding="utf-8")
+                                if lib_dir.exists():
+                                    lib_dir.rename(backup)
+                                try:
+                                    stage.rename(lib_dir)
+                                    if backup.exists():
+                                        shutil.rmtree(backup) if backup.is_dir() else backup.unlink()
+                                except BaseException:
+                                    if backup.exists() and not lib_dir.exists():
+                                        backup.rename(lib_dir)
+                                    raise
+                            else:
+                                bundles.import_bundle(zpath, lib_dir)
+                                if custom_name:
+                                    manifest_upd = dict(manifest, name=custom_name, slug=target_slug)
+                                    (lib_dir / "manifest.json").write_text(json.dumps(manifest_upd, indent=2) + "\n", encoding="utf-8")
                         if apply_to_studio:
                             imported_cfg = bundles.apply_imported_theme_assets(exdir, imported_cfg, state.base_dir)
                             imported_cfg = config.with_appearance(state.current_design(body), imported_cfg)
@@ -1058,6 +1231,8 @@ def make_handler(state):
                             imported_cfg.base_dir = state.base_dir
                         res_cfg = _cfg_to_dict(imported_cfg)
                         self._send_json(dict(
+                            inspect_id=inspect_id,
+                            conflict=conflict,
                             config=res_cfg,
                             manifest=manifest,
                             preview_b64=prev_b64,
@@ -1077,11 +1252,18 @@ def make_handler(state):
                 if parsed.path == "/api/themes/save":
                     cfg = _dict_to_cfg(body.get("config", {}), state.base_dir)
                     meta = body.get("metadata") or {}
+                    overwrite = bool(body.get("overwrite", False))
                     name = bundles.slugify_theme_name(meta.get("slug") or meta.get("name") or "custom-theme")
-                    if any(t["slug"] == name for t in bundles.list_local_themes(state.base_dir)):
-                        raise bundles.BundleError("theme name already exists, choose another name")
+                    existing = next((t for t in bundles.list_local_themes(state.base_dir) if t["slug"] == name), None)
+                    if existing and existing.get("builtin"):
+                        raise bundles.BundleError("built-in repo themes cannot be overwritten; choose another name")
+                    if existing and not overwrite:
+                        raise bundles.BundleError("theme name already exists, choose another name or enable overwrite")
                     cover = _render_cover_png_bytes(cfg, state)
-                    saved = bundles.save_theme_to_library(cfg, bundles.writable_themes_dir(state.base_dir), metadata=meta, preview_png=cover)
+                    saved = bundles.save_theme_to_library(
+                        cfg, bundles.writable_themes_dir(state.base_dir),
+                        metadata=meta, preview_png=cover, overwrite=overwrite,
+                    )
                     self._send_json(dict(
                         theme={k: v for k, v in saved.items() if k not in ("dir", "conf_path", "archive_path")},
                         themes=_themes_payload(state),
@@ -1129,11 +1311,83 @@ def make_handler(state):
                     return
 
                 if parsed.path == "/api/upload-wallpaper":
-                    name = Path(str(body.get("filename", "wallpaper.png"))).name
-                    raw = base64.b64decode(body.get("data_b64", ""))
+                    if is_binary:
+                        raw_name = urllib.parse.unquote(self.headers.get("X-Bootloom-Filename", "wallpaper.png"))
+                        name = Path(raw_name).name or "wallpaper.png"
+                        raw = raw_binary
+                    else:
+                        name = Path(str(body.get("filename", "wallpaper.png"))).name
+                        raw = base64.b64decode(body.get("data_b64", ""), validate=True)
+                    if not raw:
+                        raise wallpapers.WallpaperError("uploaded image is empty")
+                    fmt = "unknown"
+                    iw = ih = 0
+                    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                        iw, ih = pngio.parse_header(raw[:33])[:2]
+                        fmt = "png"
+                    elif raw.startswith(b"\xff\xd8"):
+                        with tempfile.NamedTemporaryFile(suffix=".jpg") as tmpj:
+                            tmpj.write(raw)
+                            tmpj.flush()
+                            iw, ih = build.jpeg_size(Path(tmpj.name))
+                        fmt = "jpeg"
+                    else:
+                        raise wallpapers.WallpaperError(f"{name}: not a valid PNG or JPEG image")
                     saved_p = wallpapers.save_image(raw, state.base_dir / "walls", name, to_png=True)
                     rel = f"walls/{saved_p.name}"
-                    self._send_json(dict(path=rel, local_wallpapers=_list_local_wallpapers(state.base_dir)))
+                    # Pre-warm preview cache so the immediate preview render avoids re-scaling.
+                    try:
+                        pw, ph = preview.fast_size(*state.auto_res)
+                        st = saved_p.stat()
+                        bg_key = (saved_p.absolute(), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns, pw, ph, False)
+                        with state.lock:
+                            state.cached_wallpaper(saved_p, bg_key, pw, ph, stretch=False)
+                    except Exception:
+                        pass
+                    self._send_json(dict(
+                        path=rel,
+                        width=iw,
+                        height=ih,
+                        size_bytes=saved_p.stat().st_size,
+                        format=saved_p.suffix.lstrip(".").lower() or fmt,
+                        local_wallpapers=_list_local_wallpapers(state.base_dir),
+                    ))
+                    return
+
+                if parsed.path == "/api/upload-icon":
+                    if is_binary:
+                        cls = urllib.parse.unquote(self.headers.get("X-Bootloom-Icon-Class", "")).strip().lower()
+                        raw_name = urllib.parse.unquote(self.headers.get("X-Bootloom-Filename", f"{cls or 'icon'}.png"))
+                        name = Path(raw_name).name or f"{cls or 'icon'}.png"
+                        raw = raw_binary
+                    else:
+                        cls = str(body.get("cls", "")).strip().lower()
+                        name = Path(str(body.get("filename", f"{cls or 'icon'}.png"))).name
+                        raw = base64.b64decode(body.get("data_b64", ""), validate=True)
+                    if not config.CLASS_RE.fullmatch(cls):
+                        raise config.ConfigError("Icon class must be lowercase letters, digits, or . _ - (max 41 chars).", field="icon_map")
+                    if not raw or len(raw) > 1_000_000:
+                        raise wallpapers.WallpaperError("custom icon must be a non-empty PNG under 1 MB")
+                    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                        raise wallpapers.WallpaperError(f"{name}: custom icons must be PNG images")
+                    iw, ih = pngio.parse_header(raw[:33])[:2]
+                    if not (8 <= iw <= 512 and 8 <= ih <= 512):
+                        raise wallpapers.WallpaperError(f"custom icon dimensions ({iw}x{ih}) must be between 8x8 and 512x512 px")
+                    ic_dir = state.base_dir / "custom_icons"
+                    saved_p = wallpapers.save_image(raw, ic_dir, f"{cls}.png", to_png=False)
+                    rel = f"custom_icons/{saved_p.name}"
+                    thumb = base64.b64encode(saved_p.read_bytes()).decode("ascii")
+                    self._send_json(dict(
+                        cls=cls, path=rel, width=iw, height=ih,
+                        size_bytes=saved_p.stat().st_size, thumb_b64=thumb,
+                    ))
+                    return
+
+                if parsed.path == "/api/remove-icon":
+                    cls = str(body.get("cls", "")).strip().lower()
+                    if not config.CLASS_RE.fullmatch(cls):
+                        raise config.ConfigError("Invalid icon class.", field="icon_map")
+                    self._send_json(dict(removed=cls))
                     return
 
                 if parsed.path == "/api/export":
@@ -1167,8 +1421,8 @@ def make_handler(state):
                 self._send_json({"error": "unknown endpoint"}, 404)
             except (config.ConfigError, build.BuildError, installer.InstallError, fonts.FontError,
                     iconpacks.IconPackError, wallpapers.WallpaperError, bundles.BundleError, qemu_preview.QemuPreviewError,
-                    bootloaders.UnsupportedBootloaderError, ValueError, OSError) as e:
-                self._send_json({"error": str(e)}, 400)
+                    bootloaders.UnsupportedBootloaderError, pngio.PngError, ValueError, OSError, UnicodeDecodeError) as e:
+                self._send_error_json(e)
 
     return Handler
 

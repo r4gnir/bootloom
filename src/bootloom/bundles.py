@@ -307,7 +307,7 @@ def _conf_name(man):
     return "appearance.conf" if man.get("format_version") == 3 else "theme.conf"
 
 
-def _read_design(text, base, man):
+def _read_design(text, base, man, *, normalize_title=False):
     if man.get("format_version") == 3:
         parser = configparser.ConfigParser(interpolation=None)
         try:
@@ -317,7 +317,19 @@ def _read_design(text, base, man):
         if (parser.defaults() or set(parser.sections()) - {"theme", "icons"} or
                 "theme" not in parser or "resolution" in parser["theme"]):
             raise BundleError("only appearance settings belong in a v3 theme")
-    cfg = config.parse(text, base_dir=base)
+    try:
+        cfg = config.parse(text, base_dir=base)
+    except config.ConfigError as exc:
+        if not (normalize_title and exc.field == "title"):
+            raise
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.read_string(text)
+        if parser.has_option("theme", "title"):
+            parser.set("theme", "title", config.normalize_legacy_title(parser.get("theme", "title")))
+        import io
+        buf = io.StringIO()
+        parser.write(buf)
+        cfg = config.parse(buf.getvalue(), base_dir=base)
     if cfg.colors.startswith(("pywal", "matugen")):
         raise BundleError("local palette references are not portable")
     return config.with_appearance(config.Config(base_dir=base), cfg)
@@ -464,7 +476,7 @@ def _read_theme_dir(theme_dir, builtin):
     conf = tdir / _conf_name(man)
     if builtin and (conf.is_symlink() or (tdir / "preview.png").is_symlink()):
         raise BundleError("linked catalog file")
-    cfg = _read_design(conf.read_text(encoding="utf-8"), tdir, man)
+    cfg = _read_design(conf.read_text(encoding="utf-8"), tdir, man, normalize_title=not builtin)
     entry = _build_theme_entry(
         cfg, man, tdir.name, (tdir / "preview.png").is_file(),
         builtin=builtin, dir_path=tdir,
@@ -546,9 +558,9 @@ def read_theme_archive_manifest(zip_path, builtin=False):
                         dest = _safe_member_path(troot, info.filename)
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         dest.write_bytes(zf.read(info))
-                cfg = _read_design(conf_text, troot, man)
+                cfg = _read_design(conf_text, troot, man, normalize_title=not builtin)
         else:
-            cfg = _read_design(conf_text, zp.parent, man)
+            cfg = _read_design(conf_text, zp.parent, man, normalize_title=not builtin)
         return _build_theme_entry(
             cfg, man, zp.stem, "preview.png" in names,
             builtin=builtin, archive_path=zp,
@@ -604,18 +616,39 @@ def list_local_themes(base_dir=None, *, builtin_only=False):
     return sorted(found.values(), key=lambda x: (not x["builtin"], x["name"].lower()))
 
 
-def save_theme_to_library(cfg, dest_root, metadata=None, preview_png=None):
+def save_theme_to_library(cfg, dest_root, metadata=None, preview_png=None, *, overwrite=False):
     """Package `cfg` and save unpacked into `<dest_root>/<slug>/` for 1-click re-apply."""
+    import uuid
     root = Path(dest_root)
+    if root.resolve() == repo_themes_dir().resolve():
+        raise BundleError("cannot save into built-in repo themes directory")
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="bootloom-save-") as tmp:
         zp = Path(tmp) / "theme.bootloom"
         export_bundle(cfg, zp, metadata=metadata, preview_png=preview_png)
         slug = slugify_theme_name((metadata or {}).get("slug") or (metadata or {}).get("name") or "custom-theme")
+        if overwrite and (repo_themes_dir() / slug).exists():
+            raise BundleError("built-in repo themes cannot be overwritten")
         target = root / slug
-        if target.exists():
+        if target.exists() and not overwrite:
             raise BundleError("theme name already exists, choose a new name")
-        import_bundle(zp, target)
+        if not target.exists():
+            import_bundle(zp, target)
+            return read_theme_manifest(target)
+        stage = root / f".bootloom-stage-{uuid.uuid4().hex}"
+        backup = root / f".bootloom-backup-{uuid.uuid4().hex}"
+        try:
+            import_bundle(zp, stage)
+            os.replace(target, backup) if target.is_file() else target.rename(backup)
+            try:
+                stage.rename(target)
+            except BaseException:
+                backup.rename(target)
+                raise
+            shutil.rmtree(backup) if backup.is_dir() else backup.unlink()
+        finally:
+            if stage.exists():
+                shutil.rmtree(stage) if stage.is_dir() else stage.unlink()
         return read_theme_manifest(target)
 
 
@@ -742,7 +775,10 @@ def apply_theme_entry(theme_entry, dest_base_dir):
             exdir = Path(tmp) / "unpacked"
             tcfg, _ = import_bundle(theme_entry["archive_path"], exdir)
             return apply_imported_theme_assets(exdir, tcfg, dest_base_dir)
-    tcfg = config.with_appearance(config.Config(base_dir=theme_entry["dir"]), config.load(theme_entry["conf_path"]))
+    if theme_entry.get("builtin"):
+        tcfg = config.with_appearance(config.Config(base_dir=theme_entry["dir"]), config.load(theme_entry["conf_path"]))
+    else:
+        _, tcfg = _read_theme_dir(theme_entry["dir"], builtin=False)
     return apply_imported_theme_assets(theme_entry["dir"], tcfg, dest_base_dir)
 
 

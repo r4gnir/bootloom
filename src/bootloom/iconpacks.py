@@ -451,8 +451,9 @@ def _http_json(url):
         with urllib.request.urlopen(req, timeout=15) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        if e.code == 403 and "rate limit" in (e.reason or "").lower():
-            raise IconPackError("GitHub API rate limit exceeded; use a known pack key directly or retry later")
+        remaining = e.headers.get("X-RateLimit-Remaining") if e.headers else None
+        if e.code == 429 or (e.code == 403 and (remaining == "0" or "rate limit" in (e.reason or "").lower())):
+            raise IconPackError("GitHub API rate limit exceeded; wait a few minutes or use a known pack key directly")
         raise IconPackError(f"GitHub request failed (HTTP {e.code}) for {url}")
     except urllib.error.URLError as e:
         raise IconPackError(f"network error fetching {url}: {e.reason}")

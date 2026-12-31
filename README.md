@@ -106,6 +106,8 @@ All **117 wallpapers** work offline. In **Studio → Wallpaper**, filter by cate
 - Choose from [14 starter packs](docs/THEME_CREATION_GUIDE.md#starter-packs) and 16 layouts for GRUB.
 - Combine [18 font families](fonts/README.md) with [27 OS icon packs](iconpacks/README.md). GRUB also offers **Icons → Text only**. rEFInd always displays icons.
 - Use **Look** to adjust the transparency of the GRUB panel, rEFInd selection tile or Limine terminal. The preview shows when text contrast limits the effect.
+- Header titles accept up to 14 safe characters (`A–Z`, `a–z`, `0–9`, spaces, and `- _ . :`). Use `timeout = keep` and `default_entry = keep` (the Studio **Keep current** defaults) to leave your system boot delay and default entry unchanged.
+- Open **Studio → Help** for step-by-step apply guides, a searchable command reference, and live read-only diagnostics.
 - Adjust the frame, selection and countdown independently. The live entries come from your bootloader.
 
 ## Bootloader support

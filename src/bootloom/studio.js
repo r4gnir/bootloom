@@ -35,7 +35,9 @@ let timer = null;
 let previewInFlight = false;
 let previewQueued = false;
 let previewRevision = 0;
-let pendingBundleB64 = null;
+let pendingBundleInspectId = "";
+let bundleInspectSeq = 0;
+let iconTransfer = null;
 const limineModeStash = {};
 
 function effectiveBootloaderState() {
@@ -333,20 +335,75 @@ function syncBootloaderUI() {
   setShow("secOnlineIconPacks", ok && Boolean(caps.supports_icons), "flex");
   setShow("secCustomIconsNote", ok && Boolean(caps.supports_icons), "flex");
   const cIconsList = document.getElementById("customIconsList");
+  const cIconClasses = document.getElementById("customIconClasses");
+  if (cIconClasses && META.logo_samples) {
+    cIconClasses.replaceChildren(...Object.keys(META.logo_samples).sort().map(k => new Option(META.logo_samples[k], k)));
+  }
   if (cIconsList) {
+    cIconsList.replaceChildren();
     const entries = Object.entries((CFG && CFG.icon_map) || {});
-    cIconsList.innerHTML = entries.length
-      ? entries.map(([k, v]) => `<div><span class="mono" style="color:var(--ink)">${esc(k)}</span> &rarr; <span class="mono">${esc(v)}</span></div>`).join("")
-      : `None mapped yet. Map custom 8&ndash;512px PNGs per class in <span class="mono" style="color:var(--ink)">[icons]</span> inside <span class="mono" style="color:var(--ink)">theme.conf</span>.`;
+    if (!entries.length) {
+      cIconsList.textContent = "None mapped yet. Choose an OS class above and upload a PNG icon.";
+    } else {
+      for (const [cls, pathStr] of entries) {
+        const row = document.createElement("div");
+        row.className = "custom-icon-row";
+        const b64 = META.custom_icon_thumbs && META.custom_icon_thumbs[cls];
+        if (b64) {
+          const img = document.createElement("img");
+          img.className = "custom-icon-thumb";
+          img.alt = "";
+          img.src = "data:image/png;base64," + b64;
+          row.append(img);
+        }
+        const meta = document.createElement("div");
+        meta.className = "custom-icon-meta";
+        const code = document.createElement("strong");
+        code.className = "mono";
+        code.textContent = cls;
+        meta.append(code, document.createTextNode(" → " + pathStr));
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn sm";
+        rm.textContent = "Remove";
+        rm.setAttribute("aria-label", "Remove custom icon for " + cls);
+        rm.addEventListener("click", async () => {
+          try {
+            await api("/api/remove-icon", { method: "POST", body: JSON.stringify({ cls }) });
+            const next = Object.assign({}, CFG.icon_map || {});
+            delete next[cls];
+            CFG.icon_map = next;
+            if (META.custom_icon_thumbs) delete META.custom_icon_thumbs[cls];
+            syncBootloaderUI();
+            pushHistory(true);
+            schedulePreview();
+            toast("Removed custom icon for " + cls);
+          } catch (e) { toast(e.message, true); }
+        });
+        row.append(meta, rm);
+        cIconsList.append(row);
+      }
+    }
   }
   setShow("secLimineMarkers", ok && st.id === "limine", "flex");
 
   setShow("secFontPicker", st.id !== "limine");
   document.getElementById("textSubtitle").textContent = st.id === "limine"
     ? "Limine uses bitmap text at 1× or 2× scale." : "Choose a menu font and text size.";
-  document.getElementById("f_title").closest(".field").hidden = st.id === "refind";
+  const titleInput = document.getElementById("f_title");
+  const maxTitleLen = (META && META.title_max_len) || 14;
+  titleInput.maxLength = maxTitleLen;
+  titleInput.closest(".field").hidden = st.id === "refind";
+  const allowedDesc = (META && META.title_allowed_desc) || "letters, digits, spaces, and - _ . :";
   document.getElementById("titleHint").textContent = st.id === "limine"
-    ? "Leave blank to use Bootloom." : "Up to 80 characters. Avoid double quotes and backslashes.";
+    ? `Leave blank to use Bootloom. Max ${maxTitleLen} chars (${allowedDesc}).`
+    : `Up to ${maxTitleLen} characters: ${allowedDesc}.`;
+  const migBanner = document.getElementById("titleMigratedBanner");
+  if (migBanner) {
+    migBanner.innerHTML = META.title_migrated
+      ? `<div class="banner-warn" style="margin-bottom:10px">Your previous header title exceeded the ${maxTitleLen}-character allowlist and was shortened to <strong>${esc(CFG.title)}</strong>. Save in Studio to update <code>theme.conf</code>.</div>`
+      : "";
+  }
   document.getElementById("f_footer").closest(".field").hidden = st.id !== "grub";
   document.getElementById("btnResetDefaults").hidden = st.id !== "grub";
   syncLogoStyle();
@@ -404,13 +461,22 @@ function toast(msg, isErr = false) {
 
 async function api(path, opts = {}) {
   const headers = Object.assign({}, opts.headers || {});
-  if (opts.method === "POST") {
+  if (opts.method === "POST" && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
+  }
+  if (opts.method === "POST") {
     headers["X-Bootloom-Token"] = TOKEN;
   }
   const r = await fetch(path, Object.assign({}, opts, { headers }));
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error || "Request failed");
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (!r.ok) {
+    const err = new Error(j.error || `Request failed (${r.status})`);
+    err.status = r.status;
+    err.hint = j.hint || "";
+    err.field = j.field || "";
+    throw err;
+  }
   return j;
 }
 
@@ -583,12 +649,12 @@ function updateDirtyUI() {
   if (!CFG) return;
   const snapshot = JSON.stringify(CFG);
   const dirty = snapshot !== (savedSnapshot || initialSnapshot);
-  const busy = saving || Boolean(wallTransfer) || !effectiveBootloaderState().supported;
+  const busy = saving || Boolean(wallTransfer) || Boolean(iconTransfer) || !effectiveBootloaderState().supported;
   document.getElementById("btnSave").disabled = busy;
   document.getElementById("btnReviewNav").disabled = busy;
   document.getElementById("saveDot").classList.toggle("show", dirty);
-  document.getElementById("railSaveStatus").textContent = saving ? "Saving…" : wallTransfer ? "Loading wallpaper…" :
-    dirty ? "Unsaved changes" : savedSnapshot ? "Saved to theme.conf" : "New draft";
+  document.getElementById("railSaveStatus").textContent = saving ? "Saving…" : wallTransfer ? "Uploading wallpaper…" :
+    iconTransfer ? "Uploading icon…" : dirty ? "Unsaved changes" : savedSnapshot ? "Saved to theme.conf" : "New draft";
 }
 
 function updateHistoryButtons() {
@@ -659,7 +725,8 @@ function readField(el) {
   const key = el.id.slice(2);
   let value = el.value;
   if (el.type === "checkbox") value = el.checked;
-  else if (el.type === "range" || el.type === "number") value = value === "" ? null : Number(value);
+  else if (el.type === "range") value = value === "" ? null : Number(value);
+  else if (el.type === "number") value = value.trim() === "" ? null : Number(value);
   else if (key === "accent" || key === "resolution" || key === "default_entry") value = value.trim();
   if (key === "bootloader" && invalidEntryField()) {
     // Do not let a target change strand an invalid rule in a hidden editor.
@@ -752,11 +819,12 @@ function focusDraftProblem() {
 
 function draftProblem() {
   problemField = null;
-  const target = CFG.default_entry.trim();
+  const target = String(CFG.default_entry || "").trim();
+  const isKeepDef = target.toLowerCase() === "keep";
   let targetError = "";
   if (!target || /["\\\x00-\x1f\x7f]/.test(target)) {
-    targetError = "Enter a valid default entry or 0 to keep the system setting.";
-  } else if (effectiveBootloaderState().id === "grub" && !CFG.remember_last && target !== "0" && !target.includes(">")) {
+    targetError = "Enter 'keep', a valid entry index/ID, or a title.";
+  } else if (effectiveBootloaderState().id === "grub" && !CFG.remember_last && !isKeepDef && !target.includes(">")) {
     // Allow explicit IDs and nested paths. A known submenu or ambiguous
     // title alone is not a bootable destination.
     const candidates = grubEntries().filter(e => /^\d+$/.test(target)
@@ -768,15 +836,19 @@ function draftProblem() {
   const match = /^(\d{2,4})x(\d{2,4})$/.exec(targetResolution());
   const [minW, minH] = META.resolution_min;
   const badSize = !match || +match[1] < minW || +match[2] < minH || +match[1] > 7680 || +match[2] > 4320;
+  const maxTitleLen = (META && META.title_max_len) || 14;
+  const titleRe = new RegExp((META && META.title_pattern) || "^[A-Za-z0-9 _.:-]{0,14}$");
+  const titleAllowed = (META && META.title_allowed_desc) || "letters, digits, spaces, and - _ . :";
+  const badTimeout = CFG.timeout !== null && (!Number.isInteger(CFG.timeout) || CFG.timeout < 0 || CFG.timeout > 3600);
   const limits = [
     ["accent", Boolean(CFG.accent) && !/^#?[0-9a-f]{6}$/i.test(CFG.accent),
       "Enter six hex digits, such as #C4FF45, or reset the accent."],
     ["resolution", badSize, "Enter a size from " + minW + "x" + minH + " to 7680x4320, such as 1920x1080."],
-    ["timeout", !Number.isInteger(CFG.timeout) || CFG.timeout < 0 || CFG.timeout > 3600,
-      "Enter a whole number of seconds between 0 and 3600."],
+    ["timeout", badTimeout, "Leave blank to keep current, or enter a whole number between 0 and 3600."],
     ["default_entry", Boolean(targetError), targetError],
-    ...["title", "footer"].map(key => [key, CFG[key].length > 80 || /["\\\x00-\x1f\x7f]/.test(CFG[key]),
-      "Use up to 80 characters without double quotes or backslashes."]),
+    ["title", !titleRe.test(CFG.title || ""), `Use up to ${maxTitleLen} characters: ${titleAllowed}.`],
+    ["footer", (CFG.footer || "").length > 80 || /["\\\x00-\x1f\x7f]/.test(CFG.footer || ""),
+      "Use up to 80 characters without double quotes or backslashes."],
   ];
   let problem = "";
   for (const [key, invalid, message] of limits) {
@@ -892,10 +964,12 @@ function updateLabels() {
   }
   document.getElementById("f_font_scale").setAttribute("aria-valuetext", Math.round(CFG.font_scale * 100) + "%");
   document.getElementById("v_font_scale").textContent = Number(CFG.font_scale).toFixed(2) + " \u00d7";
-  document.getElementById("keepTimeout").hidden = CFG.timeout === 10;
-  document.getElementById("timeoutHint").textContent = CFG.timeout === 10
-    ? "10 keeps your current timeout. No override will be written."
-    : "0–3600 seconds. Enter 10 to keep the current setting.";
+  const keepT = CFG.timeout === null;
+  document.getElementById("keepTimeout").textContent = keepT ? "Override" : "Keep current";
+  document.getElementById("keepTimeout").hidden = false;
+  document.getElementById("timeoutHint").textContent = keepT
+    ? "Keeping your current system timeout. Click Override or type a number (0–3600) to change it."
+    : "Overriding system timeout to " + CFG.timeout + " s (0–3600). Click Keep current to preserve it.";
   const grub = effectiveBootloaderState().id === "grub";
   document.getElementById("timeoutWarn").textContent = grub
     ? "Zero timeout boots immediately. Hold Shift (BIOS) or press Esc (UEFI) to show GRUB."
@@ -903,6 +977,7 @@ function updateLabels() {
   syncEntryState();
   document.getElementById("timeoutWarn").style.display = CFG.timeout === 0 ? "block" : "none";
   document.getElementById("resPill").textContent = targetResolution().replace("x", " × ");
+  updateThemeExportSummary();
 }
 
 function writeCfgToForm() {
@@ -926,7 +1001,7 @@ function writeCfgToForm() {
   set("f_footer", CFG.footer);
   set("f_resolution", CFG.resolution);
   set("f_bootloader", CFG.bootloader || "auto");
-  set("f_timeout", CFG.timeout);
+  set("f_timeout", CFG.timeout === null ? "" : CFG.timeout);
   set("f_default_entry", CFG.default_entry);
 
   setSwitchState("swOsProber", CFG.enable_os_prober, "f_enable_os_prober");
@@ -964,9 +1039,10 @@ function entryConflict() {
   const names = Object.entries(CFG.names);
   if (!hidden.length && !names.length) return "";
   const target = CFG.default_entry.trim().split(">")[0];
-  if (CFG.remember_last || target === "saved") {
+  if (CFG.remember_last || target.toLowerCase() === "saved") {
     return "Choose a fixed GRUB default before hiding or renaming entries.";
   }
+  if (target.toLowerCase() === "keep") return "";
   if (/^\d+$/.test(target)) {
     if (grubEntries().some(e => e.index <= Number(target) && hidden.some(k => matchesEntry(e.title, k)))) {
       return "This rule would hide or shift the numeric default. Choose a different entry first.";
@@ -987,7 +1063,7 @@ function grubEntries() {
 
 function defaultDescription() {
   if (CFG.remember_last) return "Remember last selection";
-  if (CFG.default_entry === "0") return "Keep the current default";
+  if (String(CFG.default_entry || "").trim().toLowerCase() === "keep") return "Keep the current default";
   if (!/^\d+$/.test(CFG.default_entry)) return CFG.default_entry;
   const index = Number(CFG.default_entry);
   if (!Number.isSafeInteger(index)) return CFG.default_entry;
@@ -1002,8 +1078,9 @@ function syncEntryState() {
   error.hidden = !error.textContent;
   const hidden = Object.keys(CFG.hide_entries).filter(k => CFG.hide_entries[k]);
   const names = Object.keys(CFG.names).sort((a,b) => b.length - a.length);
-  const isDefault = badge => badge.hasAttribute("data-index") && !CFG.remember_last &&
-    (CFG.default_entry === badge.dataset.entry || (CFG.default_entry !== "0" && CFG.default_entry === badge.dataset.index));
+  const isKeepDef = String(CFG.default_entry || "").trim().toLowerCase() === "keep";
+  const isDefault = badge => badge.hasAttribute("data-index") && !CFG.remember_last && !isKeepDef &&
+    (CFG.default_entry === badge.dataset.entry || CFG.default_entry === badge.dataset.index);
   for (const badge of document.querySelectorAll("#entriesList [data-entry]")) {
     const title = badge.dataset.entry;
     const details = [];
@@ -1033,12 +1110,13 @@ function syncEntryState() {
   const blocked = effectiveBootloaderState().id === "grub" && META.boot_fs?.unwritable_grubenv;
   document.getElementById("swRememberLast").disabled = Boolean(blocked && !CFG.remember_last);
   document.getElementById("f_default_entry").disabled = CFG.remember_last;
-  document.getElementById("keepDefault").hidden = CFG.remember_last || CFG.default_entry === "0";
+  document.getElementById("keepDefault").textContent = isKeepDef ? "Override (0)" : "Keep current";
+  document.getElementById("keepDefault").hidden = CFG.remember_last;
   document.getElementById("menuBackendNote").textContent = "Default · " + defaultDescription();
   document.getElementById("defaultHint").textContent = CFG.remember_last
     ? "Turn off Remember last selected OS to use a fixed default."
-    : CFG.default_entry === "0" ? "0 keeps your current default. No override will be written."
-    : /^\d+$/.test(CFG.default_entry) ? defaultDescription() : "Use a title, ID or zero-based index.";
+    : isKeepDef ? "Keeping your current default entry. No override will be written."
+    : /^\d+$/.test(CFG.default_entry) ? defaultDescription() : "Use 'keep', a title, ID, or zero-based index.";
 }
 
 function renderEntriesList() {
@@ -1144,7 +1222,12 @@ function renderEntriesList() {
     } else note(title + " · Read only");
   }
 
-  note(entries.length ? "Detected GRUB entries" : "No GRUB entries could be read. Preview examples are separate.");
+  const entryMsg = entries.length
+    ? "Detected GRUB entries"
+    : (META.entries_error === "permission"
+      ? "grub.cfg is protected by root permissions. Preview uses samples; enter an entry index or ID manually or run Bootloom doctor with sudo."
+      : "No GRUB entries could be read. Preview examples are separate.");
+  note(entryMsg);
   for (const e of entries) {
     if (e.kind !== "menuentry" || !unique(e.title)) {
       note(e.title + (e.kind === "submenu" ? " · Submenu" : " · Duplicate title"));
@@ -1295,10 +1378,13 @@ function syncConsoleView() {
   const ov = document.getElementById("menuOverlay");
   const img = document.getElementById("previewImg");
   if (!lastPreview) return;
+  const st = effectiveBootloaderState();
+  const blName = ({ grub: "GRUB2", refind: "rEFInd", limine: "Limine" })[st.id] || st.id;
   const selected = document.getElementById("selectRow").selectedOptions[0]?.textContent;
   monitorBox.setAttribute("aria-label", previewView === "enter" ? "Console example" :
     "Boot menu preview. " + selected + ". Use the arrow keys to change the highlighted entry.");
-  document.getElementById("mockupBadge").textContent = previewView === "enter" ? "Console example" : "Simulated menu";
+  document.getElementById("mockupBadge").textContent = previewView === "enter"
+    ? "Console example" : (st.supported ? `Simulated ${blName} menu` : "Not supported");
   if (previewView === "enter") {
     cm.classList.add("show");
     ov.style.display = "none";
@@ -1478,8 +1564,9 @@ function syncWallpaper(resetPage = false) {
   if (wallTransfer && wallTransfer.draft !== CFG) stopWallpaperTransfer();
   const current = META.builtin_wallpapers.find(item => "builtin:" + item.key === CFG.wallpaper);
   const builtin = CFG.wallpaper === "builtin:solid" || Boolean(current);
-  const title = current?.title || (builtin ? "Solid color" : CFG.wallpaper.split("/").pop());
+  const title = current?.title || (builtin ? "Solid charcoal" : CFG.wallpaper.split("/").pop());
   document.getElementById("currentWallpaper").textContent = title ? "Current · " + title : "Choose an image below.";
+  document.getElementById("btnResetSolid").hidden = CFG.wallpaper === "builtin:solid";
   document.querySelector("#btnChooseWall .choose-image").textContent = builtin || !title ? "Choose image" : "Replace image";
   const index = wallItems.indexOf(current);
   const selectedPage = Math.floor(index / wallPageSize);
@@ -1662,7 +1749,6 @@ function buildControls() {
       b.addEventListener("click", () => {
         CFG.colors = colKey;
         CFG.preset = "";
-        document.getElementById("keepColorsOnPack").checked = true;
         writeCfgToForm();
         pushHistory(true);
         schedulePreview();
@@ -1756,7 +1842,10 @@ function buildControls() {
     document.getElementById("qemuHint").textContent = "Capture a GRUB sample in QEMU. This is a still image with example entries.";
   } else {
     document.getElementById("btnQemu").disabled = true;
-    document.getElementById("qemuHint").textContent = "Install grub-mkrescue, xorriso, mtools & qemu-system-x86_64 to enable QEMU shots.";
+    const miss = (META.qemu_missing_tools && META.qemu_missing_tools.length)
+      ? META.qemu_missing_tools.join(", ")
+      : "grub-mkrescue, xorriso, mtools, qemu-system-x86_64";
+    document.getElementById("qemuHint").textContent = "Missing tools for QEMU preview: " + miss + ".";
   }
 
   renderSetupChecks(META.system_check);
@@ -1768,7 +1857,7 @@ function renderSetupChecks(diag) {
   if (!diag || !diag.checks) return;
   document.getElementById("lockStatusBadge").textContent = diag.lock_enabled == null
     ? "Lock unknown" : diag.lock_enabled ? "Lock enabled" : "No Bootloom lock";
-  const labelMap = { pass: "OK", warn: "Heads-up", fail: "Action", info: "Info", off: "Off" };
+  const labelMap = { pass: "OK", warn: "Heads-up", fail: "Action", info: "Info", off: "Off", unknown: "Check" };
   list.innerHTML = diag.checks.slice(0, 6).map(c => `
     <div class="status-row ${c.status === "warn" ? "warn-row" : ""}">
       <span class="status-tag ${esc(c.status)}">${labelMap[c.status] || "Info"}</span>
@@ -1887,16 +1976,21 @@ async function applyThemeSlug(slug, label) {
   try {
     const res = await api("/api/themes/apply", { method: "POST", body: JSON.stringify({ slug, config: CFG }) });
     CFG = res.config;
+    let switchedLoader = false;
     if (res.theme.builtin && res.theme.bootloader === "grub" && effectiveBootloaderState().id !== "grub") {
       CFG.bootloader = "grub";
+      switchedLoader = true;
     }
     META.icon_packs = res.icon_packs || META.icon_packs;
+    if (res.local_wallpapers) META.local_wallpapers = res.local_wallpapers;
     buildLogoStyles();
     writeCfgToForm();
     pushHistory(true);
     schedulePreview();
     showPage("studio");
-    toast("Applied theme: " + (label || slug));
+    toast(switchedLoader
+      ? `Applied GRUB theme: ${label || slug} (switched target bootloader to GRUB2)`
+      : `Applied theme: ${label || slug}`);
   } catch (e) { toast(e.message, true); }
 }
 
@@ -2085,7 +2179,7 @@ async function loadDoctor() {
 
 function readExportMetadata() {
   return {
-    name: (document.getElementById("expThemeName").value || "").trim() || (CFG && CFG.preset) || "Custom Theme",
+    name: (document.getElementById("expThemeName").value || "").trim(),
     author: (document.getElementById("expThemeAuthor").value || "").trim(),
     version: (document.getElementById("expThemeVersion").value || "").trim() || "1.0.0",
     license: (document.getElementById("expThemeLicense").value || "").trim() || "Unspecified",
@@ -2093,12 +2187,28 @@ function readExportMetadata() {
   };
 }
 
+function validateExportMetadata(meta, requireName = false) {
+  const errEl = document.getElementById("expThemeMetaError");
+  const msg = requireName && !meta.name
+    ? "Enter a theme name before saving or exporting."
+    : meta.version.length > 32
+      ? "Version must be 32 characters or fewer."
+      : "";
+  if (errEl) errEl.textContent = msg;
+  if (msg) {
+    toast(msg, true);
+    return false;
+  }
+  return true;
+}
+
 function updateThemeExportSummary() {
   if (!CFG) return;
   document.getElementById("themeExpLayoutColors").textContent = `${CFG.layout} · ${CFG.colors}`;
-  document.getElementById("themeExpIcons").textContent = `${CFG.icon_pack || "tela-color"} (${CFG.icon_style})`;
+  document.getElementById("themeExpIcons").textContent = `${CFG.icon_pack || "builtin"} (${CFG.icon_style})`;
   document.getElementById("themeExpFont").textContent = CFG.font;
-  document.getElementById("themeExpWall").textContent = CFG.wallpaper;
+  const wpLabel = CFG.wallpaper === "builtin:solid" ? "Solid charcoal" : CFG.wallpaper;
+  document.getElementById("themeExpWall").textContent = wpLabel;
   const swAll = (META && META.palette_swatches) || {};
   const col = (CFG.colors || "auto").toLowerCase();
   const modeKey = CFG.mode === "light" ? "light" : "dark";
@@ -2115,6 +2225,7 @@ function updateThemeExportSummary() {
 
 async function handleBundleFile(file) {
   if (!file) return;
+  const seq = ++bundleInspectSeq;
   const st = document.getElementById("bundleInspectStatus");
   const body = document.getElementById("bundleInspectBody");
   st.textContent = "Inspecting...";
@@ -2122,25 +2233,38 @@ async function handleBundleFile(file) {
   const rd = new FileReader();
   rd.onload = async () => {
     try {
+      if (seq !== bundleInspectSeq) return;
       const bytes = new Uint8Array(rd.result);
       let bin = "";
       for (let i = 0; i < bytes.length; i += 32768) {
         bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
       }
-      pendingBundleB64 = btoa(bin);
       const r = await api("/api/bundles/inspect", {
         method: "POST",
-        body: JSON.stringify({ zip_b64: pendingBundleB64, apply: false }),
+        body: JSON.stringify({ zip_b64: btoa(bin), apply: false }),
       });
+      if (seq !== bundleInspectSeq) return;
+      pendingBundleInspectId = r.inspect_id || "";
       const ic = r.config;
       const man = r.manifest || {};
+      const conflict = r.conflict || {};
       const tname = man.name || file.name.replace(/\.(bootloom|zip)$/i, "");
       st.textContent = "Validated safely";
       const prevHtml = r.preview_b64
         ? `<img class="theme-cover" src="data:image/png;base64,${r.preview_b64}" alt="${esc(tname)} cover">`
         : "";
+      const conflictNote = conflict.exists
+        ? (conflict.builtin
+          ? `<div class="banner-warn" style="font-size:12px">Built-in theme <strong>${esc(conflict.slug)}</strong> already uses this name. Change the name below before saving to Themes.</div>`
+          : `<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bundleOverwrite"> Overwrite existing saved theme (<code>${esc(conflict.slug)}</code>)</label>`)
+        : "";
       body.innerHTML = `
         ${prevHtml}
+        <div class="field" style="gap:4px">
+          <label for="bundleSaveName" style="font-size:12px">Theme name when saving</label>
+          <input type="text" id="bundleSaveName" value="${esc(tname)}" maxlength="80">
+        </div>
+        ${conflictNote}
         <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:12.5px">
           <div style="color:var(--muted)">Theme</div><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">${esc(tname)} ${man.version ? "v" + esc(man.version) : ""}</div>
           ${man.author ? `<div style="color:var(--muted)">Creator</div><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(man.author)} ${man.license ? "· " + esc(man.license) : ""}</div>` : ""}
@@ -2151,17 +2275,25 @@ async function handleBundleFile(file) {
           ${(r.checks || []).map(ch => `<div style="display:flex;gap:8px;font-size:12px"><span style="color:var(--accent-link);font-weight:700">Pass</span><span>${esc(ch)}</span></div>`).join("")}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn primary sm" id="btnApplyBundleToStudio" style="flex:1">Import &amp; apply</button>
-          <button type="button" class="btn soft sm" id="btnSaveBundleOnly">Save to Themes</button>
+          <button type="button" class="btn primary sm" id="btnApplyBundleOnly" style="flex:1">Apply to Studio</button>
+          <button type="button" class="btn soft sm" id="btnApplyBundleToStudio">Import &amp; save</button>
+          <button type="button" class="btn sm" id="btnSaveBundleOnly">Save to Themes</button>
         </div>`;
-      const finishImport = async applyFlag => {
+      const finishImport = async (applyFlag, saveFlag) => {
+        const chosenName = (document.getElementById("bundleSaveName").value || "").trim() || tname;
+        const overwrite = Boolean(document.getElementById("bundleOverwrite")?.checked);
         try {
           const applied = await api("/api/bundles/inspect", {
             method: "POST",
-            body: JSON.stringify({ zip_b64: pendingBundleB64, config: CFG, apply: applyFlag, save_to_library: true, name: tname }),
+            body: JSON.stringify({
+              inspect_id: pendingBundleInspectId, config: CFG,
+              apply: applyFlag, save_to_library: saveFlag,
+              overwrite, name: chosenName,
+            }),
           });
           META.themes = applied.themes || META.themes;
           META.icon_packs = applied.icon_packs || META.icon_packs;
+          if (applied.local_wallpapers) META.local_wallpapers = applied.local_wallpapers;
           renderThemesLibrary();
           buildLogoStyles();
           if (applyFlag) {
@@ -2170,15 +2302,17 @@ async function handleBundleFile(file) {
             pushHistory(true);
             schedulePreview();
             showPage("studio");
-            toast("Imported and applied theme: " + tname);
+            toast((saveFlag ? "Imported and saved theme: " : "Applied theme to Studio: ") + chosenName);
           } else {
-            toast("Saved theme to library: " + tname);
+            toast("Saved theme to library: " + chosenName);
           }
-        } catch (err) { toast(err.message, true); }
+        } catch (err) { toast(err.message + (err.hint ? " " + err.hint : ""), true); }
       };
-      document.getElementById("btnApplyBundleToStudio").addEventListener("click", () => finishImport(true));
-      document.getElementById("btnSaveBundleOnly").addEventListener("click", () => finishImport(false));
+      document.getElementById("btnApplyBundleOnly").addEventListener("click", () => finishImport(true, false));
+      document.getElementById("btnApplyBundleToStudio").addEventListener("click", () => finishImport(true, true));
+      document.getElementById("btnSaveBundleOnly").addEventListener("click", () => finishImport(false, true));
     } catch (e) {
+      if (seq !== bundleInspectSeq) return;
       st.textContent = "Rejected";
       body.innerHTML = `<div class="state-box err">${esc(e.message)}</div>`;
     }
@@ -2319,15 +2453,38 @@ document.getElementById("resolutionChoice").addEventListener("change", e => {
   }
 });
 
-for (const [button, field, value] of [["keepTimeout","f_timeout","10"], ["keepDefault","f_default_entry","0"]]) {
-  document.getElementById(button).addEventListener("click", () => {
-    const input = document.getElementById(field);
-    input.value = value;
-    input.dispatchEvent(new Event("input"));
-    pushHistory(true);
-    input.focus();
+document.getElementById("keepTimeout").addEventListener("click", () => {
+  const input = document.getElementById("f_timeout");
+  input.value = CFG.timeout === null ? "10" : "";
+  input.dispatchEvent(new Event("input"));
+  pushHistory(true);
+  input.focus();
+});
+document.getElementById("keepDefault").addEventListener("click", () => {
+  const input = document.getElementById("f_default_entry");
+  const isKeep = String(CFG.default_entry || "").trim().toLowerCase() === "keep";
+  input.value = isKeep ? "0" : "keep";
+  input.dispatchEvent(new Event("input"));
+  pushHistory(true);
+  input.focus();
+});
+document.getElementById("btnResetSolid").addEventListener("click", () => chooseWallpaper("builtin:solid"));
+document.getElementById("helpCmdSearch")?.addEventListener("input", e => {
+  const q = (e.target.value || "").trim().toLowerCase();
+  document.querySelectorAll("#helpCmdTable tbody tr").forEach(tr => {
+    tr.hidden = Boolean(q) && !tr.textContent.toLowerCase().includes(q);
   });
-}
+});
+document.querySelectorAll("[data-recover-mode]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.recoverMode;
+    document.querySelectorAll("[data-recover-mode]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.recoverMode === mode));
+    });
+    document.getElementById("helpRecoverLocal").hidden = mode !== "local";
+    document.getElementById("helpRecoverGallery").hidden = mode !== "gallery";
+  });
+});
 
 for (const [button, category, field] of [["detectedBlPill","advanced","f_bootloader"],
                                        ["goBootSettings","behavior","f_timeout"]]) {
@@ -2455,7 +2612,9 @@ document.getElementById("btnSave").addEventListener("click", async () => {
 });
 
 window.addEventListener("beforeunload", e => {
-  if (!CFG || (!saving && !wallTransfer && (savedSnapshot || initialSnapshot) === JSON.stringify(CFG))) return;
+  if (wallTransfer) wallTransfer.controller.abort();
+  if (iconTransfer) iconTransfer.controller.abort();
+  if (!CFG || (!saving && !wallTransfer && !iconTransfer && (savedSnapshot || initialSnapshot) === JSON.stringify(CFG))) return;
   e.preventDefault();
   e.returnValue = "";
 });
@@ -2463,6 +2622,8 @@ window.addEventListener("beforeunload", e => {
 async function exportCurrentTheme(fmt = "bootloom") {
   try {
     const metadata = readExportMetadata();
+    if (!metadata.name) metadata.name = (CFG && CFG.preset) || "Custom Theme";
+    if (!validateExportMetadata(metadata, false)) return;
     const r = await api("/api/export", {
       method: "POST",
       body: JSON.stringify({ config: CFG, metadata, format: fmt }),
@@ -2472,7 +2633,7 @@ async function exportCurrentTheme(fmt = "bootloom") {
     a.download = r.filename;
     a.click();
     toast("Downloaded " + r.filename);
-  } catch (e) { toast(e.message, true); }
+  } catch (e) { toast(e.message + (e.hint ? " " + e.hint : ""), true); }
 }
 document.getElementById("btnExportBootloom").addEventListener("click", () => exportCurrentTheme("bootloom"));
 document.getElementById("btnExportZip").addEventListener("click", () => exportCurrentTheme("zip"));
@@ -2507,15 +2668,37 @@ document.getElementById("themesViewerRegion").addEventListener("keydown", e => {
 document.getElementById("btnSaveThemeToLib").addEventListener("click", async () => {
   try {
     const metadata = readExportMetadata();
+    if (!metadata.name) metadata.name = (CFG && CFG.preset) || "";
+    if (!validateExportMetadata(metadata, true)) {
+      document.getElementById("expThemeName").focus();
+      return;
+    }
+    const existing = ((META && META.themes) || []).find(t =>
+      t.slug === metadata.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+    let overwrite = false;
+    if (existing) {
+      if (existing.builtin) {
+        const msg = `'${metadata.name}' matches a built-in theme. Choose another name.`;
+        document.getElementById("expThemeMetaError").textContent = msg;
+        toast(msg, true);
+        return;
+      }
+      if (!confirm(`Replace your saved theme '${existing.name}'?`)) return;
+      overwrite = true;
+    }
     const r = await api("/api/themes/save", {
       method: "POST",
-      body: JSON.stringify({ config: CFG, metadata }),
+      body: JSON.stringify({ config: CFG, metadata, overwrite }),
     });
     META.themes = r.themes || META.themes;
     if (r.theme && r.theme.slug) selectedThemeSlug = r.theme.slug;
+    document.getElementById("expThemeMetaError").textContent = "";
     renderThemesLibrary();
     toast("Saved to My Themes: " + (r.theme ? r.theme.name : metadata.name));
-  } catch (e) { toast(e.message, true); }
+  } catch (e) {
+    document.getElementById("expThemeMetaError").textContent = e.message;
+    toast(e.message + (e.hint ? " " + e.hint : ""), true);
+  }
 });
 
 document.getElementById("btnResetDefaults").addEventListener("click", async () => {
@@ -2564,20 +2747,124 @@ copyOnClick("copyApplyCmd", "applyCmdText");
 copyOnClick("copyDoctorCmd", "doctorCmdText");
 copyOnClick("copyRestoreCmd", "restoreCmdText");
 copyOnClick("copyReviewRestore", "reviewRestoreText");
+copyOnClick("copyHelpRecoverDry", "helpRecoverDryCmd");
+copyOnClick("copyHelpRecover", "helpRecoverCmd");
+copyOnClick("copyHelpUninstallDry", "helpUninstallDryCmd");
+copyOnClick("copyHelpGalleryRecoverDry", "helpGalleryRecoverDryCmd");
+copyOnClick("copyHelpGalleryRecover", "helpGalleryRecoverCmd");
+copyOnClick("copyHelpGalleryUninstallDry", "helpGalleryUninstallDryCmd");
 copyOnClick("btnCopyReport", "doctorReportBox");
 document.getElementById("btnRefreshDryRun").addEventListener("click", refreshReviewPage);
 document.getElementById("btnRunDoctor").addEventListener("click", loadDoctor);
 
+// Fast PNG IHDR header parser (33 bytes) — avoids decoding/re-encoding valid PNGs.
+async function readPngHeader(file) {
+  if (file.size < 33) return null;
+  const buf = new Uint8Array(await file.slice(0, 33).arrayBuffer());
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  for (let i = 0; i < 8; i++) if (buf[i] !== sig[i]) return null;
+  if (buf[12] !== 0x49 || buf[13] !== 0x48 || buf[14] !== 0x44 || buf[15] !== 0x52) return null;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  return { width: dv.getUint32(16), height: dv.getUint32(20), bitDepth: buf[24], colorType: buf[25] };
+}
+
+function sendBinaryUpload(url, blob, headers, signal, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.setRequestHeader("X-Bootloom-Token", TOKEN);
+    for (const [k, v] of Object.entries(headers || {})) xhr.setRequestHeader(k, v);
+    if (signal) {
+      if (signal.aborted) { reject(new DOMException("Aborted", "AbortError")); return; }
+      signal.addEventListener("abort", () => xhr.abort(), { once: true });
+    }
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let json = {};
+      try { json = JSON.parse(xhr.responseText || "{}"); } catch (_) {}
+      if (xhr.status >= 200 && xhr.status < 300) resolve(json);
+      else {
+        const err = new Error(json.error || `Upload failed (${xhr.status})`);
+        err.hint = json.hint || "";
+        reject(err);
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network error during upload."));
+    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    xhr.send(blob);
+  });
+}
+
+async function decodeToCanvasBlob(file, maxDim, signal) {
+  let bitmap = null;
+  let img = null;
+  let objUrl = "";
+  try {
+    if (typeof createImageBitmap === "function") {
+      bitmap = await createImageBitmap(file);
+    } else {
+      img = new Image();
+      objUrl = URL.createObjectURL(file);
+      img.src = objUrl;
+      await img.decode();
+    }
+    if (signal?.aborted) return null;
+    const srcW = bitmap ? bitmap.width : img.naturalWidth;
+    const srcH = bitmap ? bitmap.height : img.naturalHeight;
+    if (srcW * srcH > META.max_image_pixels) {
+      throw new Error("Choose an image up to " + META.max_image_pixels / 1e6 + " megapixels.");
+    }
+    let dstW = srcW, dstH = srcH;
+    if (maxDim && Math.max(srcW, srcH) > maxDim) {
+      const scale = maxDim / Math.max(srcW, srcH);
+      dstW = Math.max(8, Math.round(srcW * scale));
+      dstH = Math.max(8, Math.round(srcH * scale));
+    }
+    if (typeof OffscreenCanvas === "function") {
+      const canvas = new OffscreenCanvas(dstW, dstH);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap || img, 0, 0, dstW, dstH);
+      return await canvas.convertToBlob({ type: "image/png" });
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = dstW;
+    canvas.height = dstH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not prepare the image. Try a smaller file.");
+    ctx.drawImage(bitmap || img, 0, 0, dstW, dstH);
+    const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+    canvas.width = canvas.height = 0;
+    return blob;
+  } finally {
+    bitmap?.close?.();
+    if (objUrl) URL.revokeObjectURL(objUrl);
+  }
+}
+
 // A later choice, including a built-in or an undo, always wins over a slow
 // conversion or download. Discard a late response even if abort was too late.
+const wallUploadBox = document.getElementById("wallUploadProgress");
+const wallProgressBar = document.getElementById("wallProgress");
 const wallStatus = document.getElementById("wallStatus");
 const cancelWall = document.getElementById("cancelWall");
+let wallThumbEl = null;
+let wallThumbUrl = "";
 function stopWallpaperTransfer(message = "") {
   wallTransfer?.controller.abort();
   wallTransfer = null;
+  if (wallThumbUrl) { URL.revokeObjectURL(wallThumbUrl); wallThumbUrl = ""; }
+  wallThumbEl?.remove();
+  wallThumbEl = null;
+  wallProgressBar.hidden = true;
+  wallProgressBar.value = 0;
   cancelWall.hidden = true;
   wallStatus.textContent = message;
   wallStatus.classList.toggle("err", Boolean(message));
+  wallUploadBox.classList.toggle("show", Boolean(message));
+  document.getElementById("dropzone").classList.remove("is-uploading");
   updateDirtyUI();
 }
 cancelWall.addEventListener("click", () => {
@@ -2585,22 +2872,41 @@ cancelWall.addEventListener("click", () => {
   document.getElementById("btnChooseWall").focus();
 });
 
-async function loadWallpaper(message, getImage) {
+async function loadWallpaper(message, getImage, thumbFile = null) {
   stopWallpaperTransfer();
   const transfer = {draft: CFG, controller: new AbortController()};
   wallTransfer = transfer;
   wallStatus.textContent = message;
+  wallStatus.classList.remove("err");
+  wallUploadBox.classList.add("show");
   cancelWall.hidden = false;
+  document.getElementById("dropzone").classList.add("is-uploading");
+  if (thumbFile) {
+    wallThumbUrl = URL.createObjectURL(thumbFile);
+    wallThumbEl = document.createElement("img");
+    wallThumbEl.className = "upload-thumb";
+    wallThumbEl.alt = "";
+    wallThumbEl.src = wallThumbUrl;
+    wallUploadBox.prepend(wallThumbEl);
+  }
   updateDirtyUI();
   try {
-    const result = await getImage(transfer.controller.signal);
+    const result = await getImage(transfer.controller.signal, (phase, pct) => {
+      if (wallTransfer !== transfer) return;
+      wallStatus.textContent = phase;
+      if (typeof pct === "number") {
+        wallProgressBar.hidden = false;
+        wallProgressBar.value = pct;
+      }
+    });
     if (wallTransfer !== transfer) return;
+    if (result.local_wallpapers) META.local_wallpapers = result.local_wallpapers;
     chooseWallpaper(result.path);
     toast("Using " + result.path.split("/").pop());
   } catch (error) {
-    if (wallTransfer !== transfer) return;
+    if (wallTransfer !== transfer || error.name === "AbortError") return;
     stopWallpaperTransfer(error.message);
-    toast(error.message, true);
+    toast(error.message + (error.hint ? " " + error.hint : ""), true);
   }
 }
 
@@ -2698,53 +3004,136 @@ fu.addEventListener("change", () => {
   handleFiles(fu.files);
   fu.value = ""; // Allow choosing the same image again after switching wallpapers.
 });
-async function uploadWallpaper(file, signal) {
+async function uploadWallpaper(file, signal, onPhase) {
   if (!/^image\/(png|jpeg|webp)$/i.test(file.type) && (file.type || !/\.(png|jpe?g|webp)$/i.test(file.name))) {
     throw new Error("Choose a PNG, JPEG or WebP image.");
   }
-  const img = new Image();
-  const url = URL.createObjectURL(file);
-  try {
-    img.src = url;
-    await img.decode();
-  } catch {
-    throw new Error("This image could not be read. Try another PNG, JPEG or WebP file.");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const pngHdr = await readPngHeader(file);
   if (signal.aborted) return;
-  if (img.naturalWidth * img.naturalHeight > META.max_image_pixels) {
-    throw new Error("Choose an image up to " + META.max_image_pixels / 1e6 + " megapixels.");
+  let uploadBlob = file;
+  let filename = file.name;
+  if (pngHdr && pngHdr.width * pngHdr.height <= META.max_image_pixels && file.size <= META.max_image_bytes) {
+    onPhase?.("Uploading PNG (fast pass-through)…", 0);
+  } else {
+    onPhase?.("Converting " + file.name + " to PNG…");
+    const converted = await decodeToCanvasBlob(file, null, signal);
+    if (signal.aborted || !converted) return;
+    if (converted.size > META.max_image_bytes) {
+      throw new Error("Choose a smaller image. The converted PNG must fit within " + META.max_image_bytes / 1e6 + " MB.");
+    }
+    uploadBlob = converted;
+    filename = file.name.replace(/\.(jpe?g|webp)$/i, ".png");
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Could not prepare the image. Try a smaller file.");
-  ctx.drawImage(img, 0, 0);
-  const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-  canvas.width = canvas.height = 0;
-  if (signal.aborted) return;
-  if (!png || png.size > META.max_image_bytes) {
-    throw new Error("Choose a smaller image. The converted PNG must fit within " + META.max_image_bytes / 1e6 + " MB.");
-  }
-  const data = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.onerror = () => reject(new Error("Could not read the converted image. Choose the file again."));
-    reader.readAsDataURL(png);
-  });
-  if (signal.aborted) return;
-  const filename = file.name.replace(/\.(jpe?g|webp)$/i, ".png");
-  return api("/api/upload-wallpaper", {
-    method: "POST", signal,
-    body: JSON.stringify({filename, data_b64: data}),
-  });
+  return sendBinaryUpload(
+    "/api/upload-wallpaper",
+    uploadBlob,
+    { "X-Bootloom-Filename": encodeURIComponent(filename) },
+    signal,
+    pct => onPhase?.(pct >= 100 ? "Saving & preparing preview…" : `Uploading… ${pct}%`, pct),
+  );
 }
 
 function handleFiles(files) {
   const file = files?.[0];
-  if (file) loadWallpaper("Preparing " + file.name + "…", signal => uploadWallpaper(file, signal));
+  if (file) loadWallpaper("Reading " + file.name + "…", (signal, onPhase) => uploadWallpaper(file, signal, onPhase), file);
+}
+
+// Custom OS icon upload with live progress & <=512px auto-downscale
+const iconDz = document.getElementById("iconDropzone");
+const iconFu = document.getElementById("iconFileUpload");
+const iconProgBox = document.getElementById("iconUploadProgress");
+const iconProgBar = document.getElementById("iconUploadBar");
+const iconStatusEl = document.getElementById("iconUploadStatus");
+const cancelIconBtn = document.getElementById("cancelIconUpload");
+let iconThumbEl = null;
+let iconThumbUrl = "";
+function stopIconTransfer(message = "") {
+  iconTransfer?.controller.abort();
+  iconTransfer = null;
+  if (iconThumbUrl) { URL.revokeObjectURL(iconThumbUrl); iconThumbUrl = ""; }
+  iconThumbEl?.remove();
+  iconThumbEl = null;
+  iconProgBar.hidden = true;
+  iconProgBar.value = 0;
+  cancelIconBtn.hidden = true;
+  iconStatusEl.textContent = message;
+  iconStatusEl.classList.toggle("err", Boolean(message));
+  iconProgBox.classList.toggle("show", Boolean(message));
+  iconDz?.classList.remove("is-uploading");
+  updateDirtyUI();
+}
+cancelIconBtn?.addEventListener("click", () => stopIconTransfer());
+document.getElementById("btnChooseIcon")?.addEventListener("click", () => iconFu.click());
+iconDz?.addEventListener("dragover", e => { e.preventDefault(); iconDz.classList.add("drag"); });
+iconDz?.addEventListener("dragleave", () => iconDz.classList.remove("drag"));
+iconDz?.addEventListener("drop", e => { e.preventDefault(); iconDz.classList.remove("drag"); handleIconFile(e.dataTransfer.files?.[0]); });
+iconFu?.addEventListener("change", () => {
+  handleIconFile(iconFu.files?.[0]);
+  iconFu.value = "";
+});
+
+async function handleIconFile(file) {
+  if (!file) return;
+  const clsInput = document.getElementById("customIconClass");
+  const cls = (clsInput?.value || "").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9._-]{0,40}$/.test(cls)) {
+    toast("Enter a valid OS class name first (e.g. ubuntu, arch, windows).", true);
+    clsInput?.focus();
+    return;
+  }
+  stopIconTransfer();
+  const transfer = { controller: new AbortController() };
+  iconTransfer = transfer;
+  iconStatusEl.textContent = "Preparing icon…";
+  iconStatusEl.classList.remove("err");
+  iconProgBox.classList.add("show");
+  cancelIconBtn.hidden = false;
+  iconDz.classList.add("is-uploading");
+  iconThumbUrl = URL.createObjectURL(file);
+  iconThumbEl = document.createElement("img");
+  iconThumbEl.className = "upload-thumb";
+  iconThumbEl.alt = "";
+  iconThumbEl.style.width = "28px";
+  iconThumbEl.style.height = "28px";
+  iconThumbEl.src = iconThumbUrl;
+  iconProgBox.prepend(iconThumbEl);
+  updateDirtyUI();
+  try {
+    const hdr = await readPngHeader(file);
+    let blob = file;
+    if (!hdr || hdr.width > 512 || hdr.height > 512 || hdr.width < 8 || hdr.height < 8 || file.size > 1_000_000) {
+      iconStatusEl.textContent = "Resizing icon to ≤512 px PNG…";
+      blob = await decodeToCanvasBlob(file, 512, transfer.controller.signal);
+      if (transfer.controller.signal.aborted || !blob) return;
+    }
+    const res = await sendBinaryUpload(
+      "/api/upload-icon",
+      blob,
+      {
+        "X-Bootloom-Icon-Class": encodeURIComponent(cls),
+        "X-Bootloom-Filename": encodeURIComponent(cls + ".png"),
+      },
+      transfer.controller.signal,
+      pct => {
+        if (iconTransfer !== transfer) return;
+        iconProgBar.hidden = false;
+        iconProgBar.value = pct;
+        iconStatusEl.textContent = pct >= 100 ? "Saving icon…" : `Uploading icon… ${pct}%`;
+      },
+    );
+    if (iconTransfer !== transfer) return;
+    CFG.icon_map = Object.assign({}, CFG.icon_map || {}, { [res.cls]: res.path });
+    META.custom_icon_thumbs = Object.assign({}, META.custom_icon_thumbs || {}, { [res.cls]: res.thumb_b64 });
+    stopIconTransfer();
+    syncBootloaderUI();
+    pushHistory(true);
+    schedulePreview();
+    toast("Added custom icon for " + res.cls);
+  } catch (err) {
+    if (iconTransfer !== transfer || err.name === "AbortError") return;
+    stopIconTransfer(err.message);
+    toast(err.message + (err.hint ? " " + err.hint : ""), true);
+  }
 }
 
 const bdz = document.getElementById("bundleDropzone");
@@ -2754,8 +3143,8 @@ bdz.addEventListener("click", () => bf.click());
 bdz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bf.click(); } });
 bdz.addEventListener("dragover", e => { e.preventDefault(); bdz.classList.add("drag"); });
 bdz.addEventListener("dragleave", () => bdz.classList.remove("drag"));
-bdz.addEventListener("drop", e => { e.preventDefault(); bdz.classList.remove("drag"); handleBundleFile(e.dataTransfer.files[0]); });
-bf.addEventListener("change", () => handleBundleFile(bf.files[0]));
+bdz.addEventListener("drop", e => { e.preventDefault(); bdz.classList.remove("drag"); handleBundleFile(e.dataTransfer.files[0]); bf.value = ""; });
+bf.addEventListener("change", () => { handleBundleFile(bf.files[0]); bf.value = ""; });
 
 document.getElementById("returnLive").addEventListener("click", schedulePreview);
 document.getElementById("btnQemu").addEventListener("click", async () => {

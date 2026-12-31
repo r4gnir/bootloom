@@ -289,7 +289,7 @@ class GrubSwitchTests(unittest.TestCase):
     def test_reinstall_recovers_previous_theme_even_after_failed_restore(self):
         self.install()
         first = self.snapshot()
-        self.cfg.title = "A completely different design"
+        self.cfg.title = "Second design"
         self.install()
         second = self.snapshot()
         self.assertNotEqual(first, second)
@@ -336,3 +336,47 @@ class GrubSwitchTests(unittest.TestCase):
         archive.symlink_to(archive.with_suffix(".old"))
         with self.assertRaisesRegex(installer.InstallError, "linked"):
             self.recover()
+
+    def test_grub_guard_fstab_bls_and_protected_state_dir(self):
+        import os
+        from bootloom import grub_guard
+        root = self.root / "guard_fix"
+        (root / "etc").mkdir(parents=True)
+        (root / "proc").mkdir(parents=True)
+        (root / "etc/fstab").write_text("/dev/sda1 /boot ext4 defaults 0 2\n")
+        (root / "proc/mounts").write_text("/dev/sda2 / ext4 rw 0 0\n")
+        priv = installer.Priv(str(root), dry=True, log=lambda *_: None)
+        probs = grub_guard.boot_mount_problems(priv)
+        self.assertTrue(any("/boot" in p for p in probs), probs)
+        (root / "proc/mounts").write_text("/dev/sda2 / ext4 rw 0 0\n/dev/sda1 /boot ext4 rw 0 0\n")
+        self.assertEqual(grub_guard.boot_mount_problems(priv), [])
+        # Linux exposes /proc/mounts as a symlink to self/mounts.
+        self_mounts = root / "proc/self"
+        self_mounts.mkdir()
+        (self_mounts / "mounts").write_text("/dev/sda2 / ext4 rw 0 0\n/dev/sda1 /boot ext4 rw 0 0\n")
+        (root / "proc/mounts").unlink()
+        (root / "proc/mounts").symlink_to("self/mounts")
+        self.assertEqual(grub_guard.boot_mount_problems(priv), [])
+
+        bls_cfg = "set theme=($root)/boot/grub/themes/bootloom/theme.txt\nblscfg\n"
+        self.assertIn("/boot/loader/entries", grub_guard.menu_problem(bls_cfg, priv=priv))
+        entries = root / "boot/loader/entries"
+        entries.mkdir(parents=True)
+        (entries / "linux.conf").write_text("title Linux\nlinux /vmlinuz-linux\n")
+        self.assertIn("No usable BLS", grub_guard.menu_problem(bls_cfg, priv=priv))
+        (root / "boot/vmlinuz-linux").write_bytes(b"kernel")
+        self.assertEqual(grub_guard.menu_problem(bls_cfg, priv=priv), "")
+
+        if os.geteuid() != 0:
+            secret_dir = root / "etc/bootloom"
+            secret_dir.mkdir(mode=0o700)
+            (secret_dir / "install.json").write_text("{}")
+            os.chmod(secret_dir, 0o000)
+            try:
+                dry_priv = installer.Priv(str(root), dry=True, log=lambda *_: None)
+                self.assertEqual(dry_priv.stat_kind("/etc/bootloom/install.json"), "unknown")
+                self.assertIn("/etc/bootloom/install.json", dry_priv.unknown)
+                grub_guard.conflicts(dry_priv)
+                self.assertIn("/etc/bootloom", dry_priv.unknown)
+            finally:
+                os.chmod(secret_dir, 0o700)

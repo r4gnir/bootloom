@@ -37,6 +37,17 @@ class GrubConflict(InstallError):
     """An incompatible integration was found before changing GRUB."""
 
 
+def _decode_utf8(raw, path):
+    if not raw:
+        return ""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise InstallError(
+            f"Could not read {path} as UTF-8 text: {exc}. Save or convert the file to UTF-8 and retry."
+        ) from exc
+
+
 def check_grub_conflicts(priv):
     problems = grub_guard.conflicts(priv)
     if problems:
@@ -105,8 +116,42 @@ class Priv:
                 raise
             return self._sudo(["cat", p], capture_output=True, check=True).stdout
 
+    def stat_kind(self, p):
+        """Return 'missing', 'unknown', 'file', 'dir', 'link', or 'other'."""
+        import stat as stat_mod
+        target = self.path(p)
+        try:
+            mode = os.lstat(target).st_mode
+        except FileNotFoundError:
+            return "missing"
+        except PermissionError:
+            if self.dry:
+                self.unknown.add(p)
+                self.log(f"  unknown: permission denied inspecting {p}")
+                return "unknown"
+            if self.fake:
+                raise
+            res = self._sudo(["stat", "-c", "%F", "--", p], capture_output=True, text=True)
+            if res.returncode != 0:
+                return "missing"
+            kind = res.stdout.strip().lower()
+            if "regular" in kind:
+                return "file"
+            if "directory" in kind:
+                return "dir"
+            if "symbolic link" in kind:
+                return "link"
+            return "other"
+        if stat_mod.S_ISREG(mode):
+            return "file"
+        if stat_mod.S_ISDIR(mode):
+            return "dir"
+        if stat_mod.S_ISLNK(mode):
+            return "link"
+        return "other"
+
     def exists(self, p):
-        return os.path.exists(self.path(p))
+        return self.stat_kind(p) not in ("missing", "unknown")
 
     def file_mode(self, p):
         """Keep existing access bits when updating a distribution-owned file."""
@@ -115,11 +160,17 @@ class Priv:
         except FileNotFoundError:
             return 0o644
         except PermissionError:
-            if not self.dry:
+            if self.dry:
+                self.unknown.add(p)
+                self.log(f"  unknown: permission denied checking mode of {p}")
+                return 0o644
+            if self.fake:
                 raise
-            self.unknown.add(p)
-            self.log(f"  unknown: permission denied checking mode of {p}")
-            return 0o644
+            res = self._sudo(["stat", "-c", "%a", "--", p], capture_output=True, text=True, check=True)
+            try:
+                return int(res.stdout.strip(), 8) & 0o777
+            except ValueError:
+                return 0o644
 
     def _safe_path(self, path):
         """Only operate on absolute, canonical paths below the selected root."""
@@ -239,7 +290,10 @@ class Priv:
             yield
             return
         self._mkdir(STATE_DIR)
-        fd = os.open(self.path(STATE_DIR), os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+        try:
+            fd = os.open(self.path(STATE_DIR), os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+        except PermissionError as exc:
+            raise InstallError(f"Permission denied accessing {STATE_DIR}. Run this command with sudo.") from exc
         try:
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -628,11 +682,31 @@ def _uses_saved_default(text):
     return saved or remember
 
 
+def _default_grub_dropins(priv):
+    """Read /etc/default/grub.d/*.cfg safely for saved-default checks."""
+    dropins = priv._safe_path("/etc/default/grub.d")
+    try:
+        files = sorted(dropins.glob("*.cfg")) if dropins.is_dir() else []
+    except PermissionError:
+        if priv.dry:
+            priv.unknown.add("/etc/default/grub.d")
+            priv.log("  unknown: permission denied inspecting /etc/default/grub.d")
+            return ""
+        raise InstallError("Cannot inspect /etc/default/grub.d. Run with sudo.")
+    chunks = []
+    for item in files:
+        raw = priv.read("/etc/default/grub.d/" + item.name)
+        if raw:
+            chunks.append(raw.decode("utf-8", "replace"))
+    return "\n".join(chunks)
+
+
 def _check_inherited_default(priv, opts, cfg_path, defaults):
     """Check the proposed or installed file too, including distribution defaults."""
     if priv.fake and not opts.get("mounts_file"):
         return
-    if _uses_saved_default(defaults):
+    combined = defaults + "\n" + _default_grub_dropins(priv)
+    if _uses_saved_default(combined):
         fs, dev, mp = distro.boot_filesystem(os.path.dirname(cfg_path), opts.get("mounts_file", "/proc/mounts"))
         if distro.is_unwritable_grubenv_fs(fs, dev or ""):
             raise InstallError(
@@ -678,7 +752,7 @@ def pick_family(opts, os_text, ask):
 
 
 def confirm_timeout(cfg, opts, ask, log):
-    if cfg.timeout != 0:
+    if cfg.timeout is None or cfg.timeout != 0:
         return
     log("  warning: timeout = 0 boots immediately without showing the boot menu.")
     if opts.get("dry_run") or opts.get("allow_zero_timeout"):
@@ -804,7 +878,7 @@ def install_grub(cfg, opts, log=print, ask=True):
             raise InstallError("Recorded GRUB installation does not match the selected destination")
 
         log("\nPlan:")
-        old = (priv.read(DEFAULT_GRUB) or b"").decode("utf-8")
+        old = _decode_utf8(priv.read(DEFAULT_GRUB), DEFAULT_GRUB)
         if BEGIN in old and not existing:
             raise InstallError("Bootloom GRUB block found without a matching installation record")
         if not old and not priv.fake and DEFAULT_GRUB not in priv.unknown:
@@ -885,7 +959,7 @@ def install_grub(cfg, opts, log=print, ask=True):
 def verify_grub_install(priv, cfg_path):
     """A syntax-valid menu can still point to the wrong theme or lose its OS."""
     text = (priv.read(cfg_path) or b"").decode("utf-8", "replace")
-    problem = grub_guard.menu_problem(text)
+    problem = grub_guard.menu_problem(text, priv=priv)
     if problem:
         raise InstallError(problem)
     if not doctor_grub(dict(root=priv.root, verifying=True), log=priv.log):
@@ -987,7 +1061,7 @@ def read_efi_config(priv, backend, paths, required=False):
     raw = priv.read(paths["cfg_file"])
     if raw is None and not priv.dry:
         raise InstallError(f"Missing {backend} configuration {paths['cfg_file']}")
-    text = (raw or b"").decode("utf-8")
+    text = _decode_utf8(raw, paths["cfg_file"])
     check_block(text)
     if not state and (BEGIN in text or (backend == "limine" and "# bootloom-orig:" in text)):
         raise InstallError("Bootloom markers found without a matching installation record")
@@ -1015,7 +1089,7 @@ def apply_grub(opts, log=print):
     check_target(priv, "grub", st["cfg"], opts)
     check_grub_conflicts(priv)
     check_grub_files(priv, st)
-    defaults = (priv.read(DEFAULT_GRUB) or b"").decode("utf-8")
+    defaults = _decode_utf8(priv.read(DEFAULT_GRUB), DEFAULT_GRUB)
     _check_inherited_default(priv, opts, st["cfg"], defaults)
     with priv.transaction("grub", [st["cfg"]]):
         _regen(priv, st["patcher"], st["mkconfig"], st["cfg"], opts)
@@ -1043,7 +1117,7 @@ def uninstall_grub(opts, log=print):
     if st.get("theme_dir", theme_dir) != theme_dir:
         raise InstallError("unexpected recorded theme destination")
     log("Removing bootloom:")
-    old = (priv.read(DEFAULT_GRUB) or b"").decode("utf-8")
+    old = _decode_utf8(priv.read(DEFAULT_GRUB), DEFAULT_GRUB)
     check_block(old)
     check_theme(priv, theme_dir, st)
     targets = [DEFAULT_GRUB, SCRIPT_MAIN, SCRIPT_PASS, priv.patcher, *HOOKS, theme_dir,
@@ -1074,17 +1148,23 @@ def uninstall_grub(opts, log=print):
 def set_password(cfg, opts, log=print, remove=False):
     priv = Priv(opts.get("root", "/"), opts.get("dry_run", False), log)
     _resolve(opts=dict(opts, bootloader="grub"))
+    check_grub_conflicts(priv)
     st = read_state(priv)
     if not st:
         raise InstallError("install the theme first (`bootloom install`)")
+    fam_info = distro.FAMILIES.get(st.get("family"), distro.FAMILIES["generic"])
     check_target(priv, "grub", st["cfg"], opts)
     check_grub_files(priv, st)
+    defaults = _decode_utf8(priv.read(DEFAULT_GRUB), DEFAULT_GRUB)
+    _check_inherited_default(priv, opts, st["cfg"], defaults)
     raw = priv.read(f"{STATE_DIR}/patch.json")
     pj = json.loads(raw) if raw else json.loads(patch_json(cfg, st["cfg"], st["mkconfig"], not remove))
     targets = [SCRIPT_PASS, priv.patcher, f"{STATE_DIR}/patch.json", state_path("grub"), st["cfg"]]
-    if distro.FAMILIES[st["family"]]["kernel_hooks"]:
+    if fam_info["kernel_hooks"]:
         targets.extend(HOOKS)
     with priv.transaction("grub", targets):
+        if not priv.dry:
+            check_grub_conflicts(priv)
         if remove:
             priv.remove(SCRIPT_PASS)
             pj["unrestricted"] = False
@@ -1096,14 +1176,16 @@ def set_password(cfg, opts, log=print, remove=False):
             st["lock"] = True
         priv.write(priv.patcher, (HELPERS / "bootloom-patch").read_bytes(), 0o755)
         priv.write(f"{STATE_DIR}/patch.json", json.dumps(pj, indent=2) + "\n", 0o644)
-        if distro.FAMILIES[st["family"]]["kernel_hooks"]:
+        if fam_info["kernel_hooks"]:
             for d in ("postinst.d", "postrm.d"):
                 priv.write(f"/etc/kernel/{d}/zzz-bootloom-patch", hook_script(priv.patcher), 0o755)
         st["patcher"] = True
         st["patcher_path"] = priv.patcher
-        st["hooks"] = bool(distro.FAMILIES[st["family"]]["kernel_hooks"])
+        st["hooks"] = bool(fam_info["kernel_hooks"])
         priv.write(f"{STATE_DIR}/install.json", json.dumps(st, indent=2) + "\n", 0o644)
         _regen(priv, True, st["mkconfig"], st["cfg"], opts)
+        if not priv.dry and not priv.fake and not opts.get("no_regen"):
+            verify_grub_install(priv, st["cfg"])
     log("Password lock removed." if remove else
         f"Password lock set for user '{cfg.lock_user}'. 'e' and 'c' ask for it; booting entries does not.")
 
@@ -1150,15 +1232,24 @@ def doctor_grub(opts, log=print):
     default = (priv.read(DEFAULT_GRUB) or b"").decode("utf-8", "replace")
     rep(BEGIN in default, f"{DEFAULT_GRUB} has the managed block", "run: bootloom install")
     cfgp = (st or {}).get("cfg") or F["cfg"]
-    if _uses_saved_default(default) and ((not priv.fake) or opts.get("mounts_file")):
+    for problem in grub_guard.boot_mount_problems(priv, os.path.dirname(cfgp)):
+        rep(False, problem)
+    combined_defaults = default + "\n" + _default_grub_dropins(priv)
+    if _uses_saved_default(combined_defaults) and ((not priv.fake) or opts.get("mounts_file")):
         fs, dev, mp = distro.boot_filesystem(os.path.dirname(cfgp), mounts_file=opts.get("mounts_file", "/proc/mounts"))
         rep(not distro.is_unwritable_grubenv_fs(fs, dev or ""),
             f"GRUB_SAVEDEFAULT is compatible with {mp or '/boot'} filesystem ({fs or 'unknown'})",
             "disable remember_last / GRUB_SAVEDEFAULT on Btrfs/ZFS/LVM to prevent 'sparse file not allowed'")
+    checker = distro.find_command(["grub-script-check", "grub2-script-check"])
+    rep(checker is not None, "grub-script-check is available", F["hint"])
     cfgtxt = (priv.read(cfgp) or b"").decode("utf-8", "replace")
     if cfgtxt:
+        if checker and not priv.fake and os.access(cfgp, os.R_OK):
+            chk = subprocess.run([checker, cfgp], capture_output=True, text=True)
+            rep(chk.returncode == 0, f"{cfgp} passes {os.path.basename(checker)}",
+                (chk.stderr or chk.stdout or "").strip() or "run: sudo ./bootloom apply")
         if st and not opts.get("verifying"):
-            problem = grub_guard.menu_problem(cfgtxt)
+            problem = grub_guard.menu_problem(cfgtxt, priv=priv)
             if problem:
                 rep(False, problem)
         rep("bootloom/theme.txt" in cfgtxt, "grub.cfg points at the theme", "run: bootloom apply")
@@ -1195,7 +1286,8 @@ def _resolve(cfg=None, opts=None, fallback_when_none=None):
 
     opts = opts or {}
     root = opts.get("root", "/")
-    if Priv(root, dry=True)._safe_path(JOURNAL).exists():
+    probe = Priv(root, dry=True, log=lambda *_: None)
+    if probe.stat_kind(JOURNAL) not in ("missing", "unknown"):
         raise InstallError(PENDING)
     esp = opts.get("esp")
     override = opts.get("bootloader")
@@ -1246,7 +1338,11 @@ def uninstall(opts=None, log=print):
 
 def report_recovery(priv):
     """Report a recovery map only. Never replay paths from a file as commands."""
-    if not priv._safe_path(JOURNAL).exists():
+    kind = priv.stat_kind(JOURNAL)
+    if kind == "unknown":
+        priv.log(f"  [info] Cannot inspect {JOURNAL} without sudo; run `sudo ./bootloom doctor` to check recovery state.")
+        return False
+    if kind == "missing":
         return False
     priv.log(f"  [FAIL] {PENDING}")
     priv.log("  First confirm no operation is running. Keep copies of the journal and affected files.")

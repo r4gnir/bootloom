@@ -174,18 +174,26 @@ def patch_text(text, names, unrestricted, console=None, hide=None, default_entry
     hide = hide or []
     # Renames cannot move a purely numeric path. Mixed paths (e.g. 1>Linux)
     # still need the same title, ID and sibling collision checks as hiding.
-    if hide or (names and not all(part.isdigit() for part in str(default_entry).split(">"))):
-        _protect_default(src, hide, default_entry, names)
+    eff_default = str(default_entry or "").strip()
+    is_keep = eff_default.lower() in ("", "keep")
+    cfg_defaults = []
     if names or hide:
-        # The distribution may have changed the default since the plan was saved.
         for line in src:
             match = re.match(r"^\s*set\s+default=(" + WORD + r")\s*(?:#.*)?$", line)
             if match:
-                value = unquote(match[1])
-                if value in ("${saved_entry}", "$saved_entry"):
-                    raise ValueError("choose an explicit default before hiding or renaming entries")
-                if value and "$" not in value and (hide or not all(p.isdigit() for p in value.split(">"))):
-                    _protect_default(src, hide, value, names)
+                cfg_defaults.append(unquote(match[1]))
+    if is_keep and (hide or names):
+        if not cfg_defaults and hide:
+            _protect_default(src, hide, "0", names)
+    elif hide or (names and not all(part.isdigit() for part in eff_default.split(">"))):
+        _protect_default(src, hide, eff_default, names)
+    if names or hide:
+        # The distribution may have changed the default since the plan was saved.
+        for value in cfg_defaults:
+            if value in ("${saved_entry}", "$saved_entry"):
+                raise ValueError("choose an explicit default before hiding or renaming entries")
+            if value and "$" not in value and (hide or not all(p.isdigit() for p in value.split(">"))):
+                _protect_default(src, hide, value, names)
     skip_depth = 0
     kept_menuentries = 0
 

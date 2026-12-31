@@ -37,14 +37,29 @@ def _digest(path):
 
 def _protected(priv, name):
     path = priv._safe_path(name)
-    if not priv.fake and path.parent.exists():
-        parent = path.parent.stat()
-        if parent.st_uid != 0 or parent.st_mode & 0o022:
-            raise inst.InstallError(f"{inst.STATE_DIR} must be root-owned and writable only by root.")
+    if not priv.fake:
+        try:
+            parent_exists = path.parent.exists()
+            if parent_exists:
+                parent = path.parent.stat()
+                if parent.st_uid != 0 or parent.st_mode & 0o022:
+                    raise inst.InstallError(f"{inst.STATE_DIR} must be root-owned and writable only by root.")
+        except PermissionError:
+            if priv.dry:
+                priv.unknown.add(name)
+                priv.log(f"  unknown: permission denied inspecting {name}")
+                return None
+            raise inst.InstallError(f"Cannot inspect protected GRUB backup in {inst.STATE_DIR}. Run with sudo.")
     try:
         st = path.lstat()
     except FileNotFoundError:
         return path
+    except PermissionError:
+        if priv.dry:
+            priv.unknown.add(name)
+            priv.log(f"  unknown: permission denied inspecting {name}")
+            return None
+        raise inst.InstallError(f"Cannot inspect protected GRUB backup at {name}. Run with sudo.")
     if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_mode & 0o077
             or (not priv.fake and st.st_uid != 0)):
         raise inst.InstallError(f"Expected a private, root-owned backup at {name}. Preserve it for inspection.")
@@ -62,6 +77,8 @@ def _archive_digest(priv):
 def available(priv):
     archive = _protected(priv, ARCHIVE)
     record = _protected(priv, RECORD)
+    if archive is None or record is None:
+        return False
     if archive.exists() != record.exists():
         raise inst.InstallError(INVALID)
     return record.exists()
@@ -85,6 +102,16 @@ def _regular(priv, name):
         st = path.lstat()
     except FileNotFoundError:
         return None
+    except PermissionError:
+        if priv.dry:
+            priv.unknown.add(name)
+            priv.log(f"  unknown: permission denied inspecting {name}")
+            return None
+        if priv.sudo:
+            mode = priv.file_mode(name)
+            if mode is not None:
+                return priv.read(name)
+        raise inst.InstallError(f"Cannot inspect protected file {name}. Run with sudo.")
     if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
         raise inst.InstallError(f"Expected an independent regular file at {name}")
     return priv.read(name)

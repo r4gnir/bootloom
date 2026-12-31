@@ -44,8 +44,19 @@ class QemuPreviewError(Exception):
     pass
 
 
+def missing_tools():
+    """Return missing tool names needed for QEMU GRUB preview."""
+    missing = []
+    if not (shutil.which("grub-mkrescue") or shutil.which("grub2-mkrescue")):
+        missing.append("grub-mkrescue")
+    for tool in ("qemu-system-x86_64", "xorriso", "mcopy"):
+        if not shutil.which(tool):
+            missing.append(tool)
+    return missing
+
+
 def available():
-    return all(shutil.which(tool) for tool in ("grub-mkrescue", "qemu-system-x86_64", "xorriso", "mcopy"))
+    return not missing_tools()
 
 
 def ppm_to_png(ppm, png):
@@ -130,8 +141,9 @@ def _wait_for_frame(monitor, frame, resolution, timeout=25):
 def render_qemu_shot(theme_dir, out_png, res="1920x1080", keys="", after_enter=0.0,
                      wait=7.0, name="bootloom", extra="", no_font_load=False,
                      no_console_bg=False, keep=False):
-    if not shutil.which("grub-mkrescue"):
-        raise QemuPreviewError("grub-mkrescue not found (install grub-common, grub-pc-bin, xorriso, mtools)")
+    mkrescue = shutil.which("grub-mkrescue") or shutil.which("grub2-mkrescue")
+    if not mkrescue:
+        raise QemuPreviewError("grub-mkrescue or grub2-mkrescue not found (install grub-common/grub-pc-bin or grub2-tools, xorriso, mtools)")
     if not shutil.which("xorriso"):
         raise QemuPreviewError("xorriso not found (needed by grub-mkrescue; install xorriso and mtools)")
     if not shutil.which("mcopy"):
@@ -171,7 +183,7 @@ def render_qemu_shot(theme_dir, out_png, res="1920x1080", keys="", after_enter=0
         encoding="utf-8",
     )
     iso = tmp / "t.iso"
-    r = subprocess.run(["grub-mkrescue", "-o", str(iso), str(root)], capture_output=True, text=True)
+    r = subprocess.run([mkrescue, "-o", str(iso), str(root)], capture_output=True, text=True)
     if r.returncode:
         if not keep:
             shutil.rmtree(tmp, ignore_errors=True)

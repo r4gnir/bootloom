@@ -5,7 +5,7 @@
     "fonts/ubuntu-mono/LICENSE": "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002",
     "fonts/ubuntu-mono/Regular.ttf": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63",
     "fonts/ubuntu-mono/SOURCE.txt": "615a064081abbcf9ab451a59b2e9b11f80d923ff5517982b3d3d0375d7e45aa3",
-    "themes/quiet-frequency/appearance.conf": "83d044dd76078b4ec8dc5f04453ffe37f195931e359eabff11c9f5f1af7beb79",
+    "themes/quiet-frequency/appearance.conf": "2980c3a7bd30874799eb356adb1cf118f1973cb393daf44b959449d302562e15",
     "themes/quiet-frequency/manifest.json": "7971351af069af612f4ed2c162c3427aafacd75f96b346aec89f3dd8ccb59a4d"
   },
   "icons": "refind-nord"

@@ -270,7 +270,8 @@ def render_grub(result, cfg, out_png, selected=0, scale=1.0, entries=None, compr
         tcol = colors.selection_ink(cfg.selection, pal) if sel else pal.text
         _text(dst, fm, name, sx + text_left, base, tcol, W, H, right=sx + sw)
 
-    if L.bar and cfg.timeout > 0:
+    shown_timeout = 10 if cfg.timeout is None else cfg.timeout
+    if L.bar and shown_timeout > 0:
         b = L.bar
         bx, by = L.x0 + b.x, L.y0 + b.y
         if b.style == "circular":
@@ -286,18 +287,18 @@ def render_grub(result, cfg, out_png, selected=0, scale=1.0, entries=None, compr
                     tx = int(round(cx_ + rad * math.cos(ang) - tw / 2))
                     ty = int(round(cy_ + rad * math.sin(ang) - th / 2))
                     _over(dst, tx, ty, trow, tw, th, W, H)
-            txt = str(cfg.timeout)
+            txt = str(shown_timeout)
             _text(dst, fs, txt, bx + (b.w - fs.width(txt)) // 2,
                   by + (b.h - fs.line_height()) // 2 + fs.ascent, pal.text, W, H)
         elif b.style == "pill-text":
-            txt = f"Booting highlighted entry in {cfg.timeout} seconds"
+            txt = f"Booting highlighted entry in {shown_timeout} seconds"
             align = "left" if L.kind in ("terminal", "vignette", "fade") else "center"
             _text(dst, fs, txt, _aligned_x(fs, txt, bx, b.w, align),
                   by + (b.h - fs.line_height()) // 2 + fs.ascent, pal.accent, W, H, right=bx + b.w)
         else:
             _fill(dst, bx, by, b.w, b.h, pal.accent, W, H)
             _fill(dst, bx + 1, by + 1, b.w - 2, b.h - 2, pal.bar_fg, W, H)
-            txt = f"The highlighted entry will boot in {cfg.timeout} seconds"
+            txt = f"The highlighted entry will boot in {shown_timeout} seconds"
             _text(dst, fs, txt, _aligned_x(fs, txt, bx, b.w, "center"),
                   by + (b.h - fs.line_height()) // 2 + fs.ascent, pal.bar_text, W, H, right=bx + b.w)
 
@@ -379,7 +380,7 @@ def render_refind(result, cfg, out_png, selected=0, scale=1.0, entries=None, com
             _over(dst, fx0 + k * f_step, fy0, _scaled_icon(fp, small_s), small_s, small_s, W, H)
 
     foot_y = fy0 + small_s + max(4, int(24 * L.u))
-    if cfg.write_timeout and cfg.timeout > 0 and foot_y + L.font_cell[1] <= H:
+    if cfg.write_timeout and (cfg.timeout or 0) > 0 and foot_y + L.font_cell[1] <= H:
         _strip_label(dst, strip, L.font_cell, f"Booting in {cfg.timeout}s", foot_y, W, H)
 
     if scale != 1.0:
@@ -416,7 +417,7 @@ def render_limine(result, cfg, out_png, selected=0, scale=1.0, entries=None, com
         _fill(dst, px + inset, top - 2, pw - 2 * inset, 1, pal.dim, W, H, alpha=0.5)
     if bottom - top >= 2 * row_h:
         hint = "Enter: Boot"
-        if cfg.write_timeout and cfg.timeout > 0:
+        if cfg.write_timeout and (cfg.timeout or 0) > 0:
             hint += f"  |  Timeout: {cfg.timeout}s"
         bottom -= row_h
         _bmp_text(dst, _fit_cells(hint, cells), list_x, bottom + row_h - cell_h,

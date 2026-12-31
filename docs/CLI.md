@@ -6,14 +6,25 @@ Run `./bootloom --help` or add `--help` to a subcommand for its options. Studio 
 
 | Command | Purpose |
 |---|---|
-| `./bootloom studio` | Open the browser editor on loopback |
-| `./bootloom theme list` | Show the 30 GRUB themes with their install commands |
+| `./bootloom detect` | Inspect the active bootloader, firmware, and ESPs (`--json` for structured output) |
+| `./bootloom studio` | Open the browser editor on loopback (`--port`, `--no-open`, `--conf`) |
+| `./bootloom theme list` | Show the 30 GRUB themes with their install commands (`--github` for standalone) |
+| `./bootloom theme install <slug\|url>` | Install a GRUB theme locally or from a Bootloom GitHub folder URL |
+| `./bootloom init` | Create `theme.conf` (`--defaults`, `--preset <name>`, `--force`) |
 | `./bootloom presets` | List the 14 starter packs |
-| `./bootloom init --defaults` | Create an initial configuration in a fresh project directory |
-| `./bootloom fonts` | List the included font families |
-| `./bootloom icons list` | List bundled and local icon packs and optional online sources |
-| `./bootloom wallpapers list` | List built-in wallpaper keys and optional online sources |
-| `./bootloom detect` | Inspect the active loader and EFI environment |
+| `./bootloom preview` | Render `preview.png` (or `--qemu` for a synthetic GRUB2 QEMU capture) |
+| `./bootloom build` | Build the theme into `./build/bootloom` without installing |
+| `./bootloom install` | Build and install into GRUB2, rEFInd, or Limine (`--dry-run`, `--lock`, `--allow-zero-timeout`) |
+| `./bootloom recover` | Restore the GRUB setup saved by the last local install (`--dry-run` first) |
+| `./bootloom apply` | Regenerate `grub.cfg` or re-apply an EFI theme |
+| `./bootloom icons list\|browse\|get` | List bundled/local icon packs, browse GitHub repos, or download a pack |
+| `./bootloom wallpapers list\|browse\|get` | List built-in wallpapers, browse GitHub repos, or download images |
+| `./bootloom export [out]` | Package appearance, cover preview, and assets as `.bootloom` or `.zip` |
+| `./bootloom import <file>` | Safely validate and extract a `.bootloom` or `.zip` theme (`--dir`, `--save`) |
+| `./bootloom password` | Set or remove (`--remove`) a GRUB2 password protecting `e` and `c` |
+| `./bootloom uninstall` | Remove everything added by `install` (`--dry-run` first) |
+| `./bootloom doctor` | Check conflicts, mounts, fonts, `grub-script-check`, BLS kernels, and recovery state |
+| `./bootloom fonts` | List the 18 included font families |
 
 For a preview, choose a loader and a resolution. A preset supplies a starting point. Each `--set` overrides one option for this command.
 
@@ -22,7 +33,7 @@ For a preview, choose a loader and a resolution. A preset supplies a starting po
 ./bootloom build --bootloader grub --preset cut-paper --set resolution=720p --out build/poster
 ```
 
-Use a fresh output directory. Bootloom checks its build manifest before replacing earlier output. Keep personal files in a different directory. See the [example configuration](../theme.conf.example) for layouts, colors, frames and boot settings.
+Use a fresh output directory. Bootloom checks its build manifest before replacing earlier output. Keep personal files in a different directory. See the [example configuration](../theme.conf.example) for layouts, colors, frames and boot settings. Header titles allow up to 14 characters (`A–Z`, `a–z`, `0–9`, spaces, and `- _ . :`). Set `timeout = keep` and `default_entry = keep` to leave your existing system boot delay and default entry unchanged (numeric `0`..`3600` or entry index/title overrides them).
 
 For a GRUB preview, `--qemu` loads a synthetic GRUB menu. It needs GRUB rescue tools, BIOS modules, xorriso, mtools and QEMU. Run it in a disposable VM for development. This checks menu rendering without booting an installed operating system.
 

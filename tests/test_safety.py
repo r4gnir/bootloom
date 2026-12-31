@@ -434,3 +434,25 @@ class BootSafety(unittest.TestCase):
         with self.assertRaisesRegex(installer.InstallError, "Detected Limine"):
             installer.set_password(config.Config(), opts, remove=True)
         self.assertTrue(self.priv.exists(installer.state_path("grub")))
+
+    def test_set_password_checks_conflicts_and_patcher_handles_keep(self):
+        self.priv.write("/boot/grub/grub.cfg", "menuentry 'Linux' { linux /vmlinuz }\n")
+        self.priv.write("/etc/onepiece-grub/state", "legacy")
+        with self.assertRaisesRegex(installer.GrubConflict, "onepiece-grub"):
+            installer.set_password(config.Config(), dict(root=str(self.root), bootloader="grub"))
+        helper = load_patcher()
+        menu = "set default=\"0\"\nmenuentry 'Linux' { true }\nmenuentry 'Rescue' { true }\n"
+        out, changed = helper.patch_text(menu, {}, False, hide=["Rescue"], default_entry="keep")
+        self.assertEqual(changed, 1)
+        self.assertIn("# bootloom hidden: Rescue", out)
+        with self.assertRaisesRegex(ValueError, "default"):
+            helper.patch_text(menu, {}, False, hide=["Linux"], default_entry="keep")
+
+    def test_inherited_default_scans_grub_d_dropins(self):
+        self.priv.write("/etc/default/grub.d/90-saved.cfg", "GRUB_SAVEDEFAULT=true\n")
+        self.priv.write("/proc/mounts", "/dev/vda1 /boot btrfs rw 0 0\n")
+        with self.assertRaisesRegex(installer.InstallError, "Unsafe saved GRUB default"):
+            installer._check_inherited_default(
+                self.priv, dict(mounts_file=self.priv.path("/proc/mounts")),
+                "/boot/grub/grub.cfg", "GRUB_DEFAULT=0\n",
+            )

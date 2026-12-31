@@ -24,12 +24,14 @@ class GitHubInstallTests(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
+        self.sysroot = self.root / "sysroot"
+        self.sysroot.mkdir()
         self.urls = []
         self.slug = "sundial"
         self.design = f"themes/{self.slug}/appearance.conf"
         self.image = artwork.image(self.slug).relative_to(ROOT).as_posix()
         self.command = ["theme", "install", github.GALLERY + self.slug + "/", "--resolution", "4k",
-                        "--conf", str(self.root / "theme.conf")]
+                        "--conf", str(self.root / "theme.conf"), "--root", str(self.sysroot)]
         self.overrides = {}
 
     def response(self, request, timeout):
@@ -397,3 +399,65 @@ class StandaloneInstallerTests(unittest.TestCase):
         message = failure(installer.InstallError("inspect the rollback record"))
         self.assertIn("inspect the rollback record", message)
         self.assertIn("before rebooting", message)
+
+    def test_shell_guard_checks_conflicts_and_last_theme(self):
+        legacy = self.root / "etc/onepiece-grub"
+        legacy.mkdir(parents=True)
+        defaults = self.root / "etc/default/grub"
+        defaults.parent.mkdir(parents=True, exist_ok=True)
+        defaults.write_text("GRUB_DEFAULT=0\n")
+        dropins = self.root / "etc/default/grub.d"
+        dropins.mkdir(parents=True, exist_ok=True)
+        grub_d = self.root / "etc/grub.d"
+        grub_d.mkdir(parents=True, exist_ok=True)
+        guard = (ROOT / "packaging/guard.sh").read_text()
+        for host_p in (
+            "/usr/local/sbin/onepiece-grub-patch",
+            "/usr/local/bin/onepiece-grub-patch",
+            "/etc/kernel/postinst.d/zzz-onepiece-patch",
+            "/etc/kernel/postrm.d/zzz-onepiece-patch",
+        ):
+            guard = guard.replace(host_p, str(self.root / "absent" / host_p.lstrip("/")))
+        # Use non-overlapping temp names so replacing /etc/default/grub never rewrites dropins.
+        defaults_tmp = self.root / "mock_default_grub"
+        defaults_tmp.write_text("GRUB_DEFAULT=0\n")
+        dropins_tmp = self.root / "mock_grub_d_cfg"
+        dropins_tmp.mkdir()
+        legacy_tmp = self.root / "mock_onepiece"
+        legacy_tmp.mkdir()
+        grub_d_tmp = self.root / "mock_etc_grub_d"
+        grub_d_tmp.mkdir()
+        guard = (guard.replace("/etc/onepiece-grub", str(legacy_tmp))
+                 .replace("/etc/default/grub.d", str(dropins_tmp))
+                 .replace("/etc/default/grub", str(defaults_tmp))
+                 .replace("/etc/grub.d", str(grub_d_tmp)))
+        script = 'fail() { echo "$*"; exit 1; }\n' + guard + '\ncheck_conflicts\n'
+        r1 = subprocess.run(["sh", "-ec", script], capture_output=True, text=True)
+        self.assertNotEqual(r1.returncode, 0)
+        self.assertIn("onepiece-grub", r1.stdout)
+        legacy_tmp.rmdir()
+        (dropins_tmp / "99-theme.cfg").write_text('GRUB_THEME="/boot/other/theme.txt"\n')
+        r2 = subprocess.run(["sh", "-ec", script], capture_output=True, text=True)
+        self.assertNotEqual(r2.returncode, 0)
+        self.assertIn("GRUB_THEME", r2.stdout)
+        (dropins_tmp / "99-theme.cfg").unlink()
+        r3 = subprocess.run(["sh", "-ec", script], capture_output=True, text=True)
+        self.assertEqual(r3.returncode, 0, r3.stdout + r3.stderr)
+        menu = self.root / "grub.cfg"
+        menu.write_text(
+            "set theme=($root)/boot/grub/themes/bootloom/theme.txt\n"
+            "set theme=($root)/other/theme.txt\n"
+            "/themes/bootloom/main.pf2\n/themes/bootloom/small.pf2\n/themes/bootloom/title.pf2\n"
+        )
+        t_script = 'fail() { echo "$*"; exit 1; }\n' + guard + f'\ncheck_theme_menu "{menu}"\n'
+        r4 = subprocess.run(["sh", "-ec", t_script], capture_output=True, text=True)
+        self.assertNotEqual(r4.returncode, 0)
+        self.assertIn("final theme", r4.stdout)
+        menu.write_text(
+            "set theme=($root)/boot/grub/themes/bootloom/theme.txt\n"
+            "menuentry \"Restart\" { reboot }\nmenuentry 'Restart' { reboot }\n"
+            "/themes/bootloom/main.pf2\n/themes/bootloom/small.pf2\n/themes/bootloom/title.pf2\n"
+        )
+        r5 = subprocess.run(["sh", "-ec", t_script], capture_output=True, text=True)
+        self.assertNotEqual(r5.returncode, 0)
+        self.assertIn("Multiple Restart", r5.stdout)

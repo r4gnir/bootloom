@@ -505,7 +505,8 @@ def detect(root="/", mounts_file=None):
         ambiguity = f"Ambiguous bootloader ({why}): " + ", ".join(c.name for c in eligible)
     if ambiguity:
         supported = False
-        msg = ambiguity + ". Installation blocked. Check ./bootloom detect --json."
+        hint = " Check ./bootloom detect" + (" and efibootmgr -v." if fw == "uefi" else ".")
+        msg = ambiguity + ". Installation blocked." + hint
     elif active is None:
         supported = False
         msg = "No bootloader detected."

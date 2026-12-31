@@ -154,8 +154,12 @@ class ConfigTests(unittest.TestCase):
                 config.parse(text)
 
     def test_hash_and_semicolon_survive_in_text(self):
-        c = config.parse("[theme]\ntitle = Crew #1; go\n")
-        self.assertEqual(c.title, "Crew #1; go")
+        c = config.parse("[theme]\nfooter = Crew #1; go\ntitle = Crew_1: ok-2.0\n")
+        self.assertEqual(c.footer, "Crew #1; go")
+        self.assertEqual(c.title, "Crew_1: ok-2.0")
+        for bad_title in ("Crew #1; go", "123456789012345", "Cafe\u00e9", "a<b"):
+            with self.assertRaises(config.ConfigError, msg=bad_title):
+                config.parse(f"[theme]\ntitle = {bad_title}\n")
 
     def test_set_option(self):
         c = config.Config()
@@ -370,7 +374,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(pngio.png_size(out), (480, 270))
 
     def test_font_checks(self):
-        cfg = config.parse("[theme]\nfont = dejavu-sans\ntitle = Café → ok\n")
+        cfg = config.parse("[theme]\nfont = dejavu-sans\nfooter = Café → ok\n")
         wp = self.wallpaper("x.png", (160, 90), lambda x, y: (0, 0, 0))
         cfg.wallpaper = str(wp)
         cfg.resolution = "160x90"

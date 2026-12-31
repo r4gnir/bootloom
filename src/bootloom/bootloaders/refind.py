@@ -465,23 +465,64 @@ class RefindBackend:
             installer.retire_legacy_state(priv, self.id)
 
     def doctor(self, opts=None, log=print):
+        from .. import installer
+
         opts = dict(opts or {})
         root = opts.get("root", "/")
         esp = opts.get("esp")
         paths = self.resolve_paths(root=root, esp=esp)
         cfg_real = detect_mod.root_path(root, paths["cfg_file"])
         theme_real = detect_mod.root_path(root, paths["theme_dst"])
-        items = [
-            ("rEFInd config", cfg_real.is_file(), paths["cfg_file"]),
-            ("ESP filesystem", True, f"{paths['esp']} ({paths['fstype']})"),
-            ("Theme folder", (theme_real / "theme.conf").is_file(), paths["theme_dst"]),
-        ]
-        if cfg_real.is_file():
-            txt = cfg_real.read_text(encoding="utf-8", errors="replace")
-            items.append(("Include block", "include themes/bootloom/theme.conf" in txt, paths["cfg_file"]))
-        for name, ok, detail in items:
-            log(f"  [{'ok' if ok else '!!'}] {name:18s} {detail}")
-        return all(ok for _, ok, _ in items if name != "Theme folder")
+        items = []
+
+        try:
+            cfg_exists = cfg_real.is_file()
+            items.append(("rEFInd config", cfg_exists, paths["cfg_file"], True))
+        except PermissionError:
+            cfg_exists = False
+            items.append(("rEFInd config", False, f"{paths['cfg_file']} (permission denied; run with sudo)", True))
+
+        items.append(("ESP filesystem", True, f"{paths['esp']} ({paths['fstype']})", True))
+
+        txt = ""
+        has_include = False
+        if cfg_exists:
+            try:
+                txt = cfg_real.read_text(encoding="utf-8", errors="replace")
+                has_include = "include themes/bootloom/theme.conf" in txt
+                items.append(("Include block", has_include, paths["cfg_file"], True))
+            except PermissionError:
+                items.append(("Include block", False, f"{paths['cfg_file']} (permission denied; run with sudo)", True))
+
+        state = None
+        try:
+            priv = installer.Priv(root, dry=True, log=lambda *_: None)
+            state = installer.load_state(priv, self.id)
+            if priv.unknown:
+                items.append(("Bootloom state", False, "Protected /etc/bootloom; run with sudo", True))
+            else:
+                items.append(("Bootloom state", state is not None, installer.state_path(self.id), has_include))
+        except (installer.InstallError, PermissionError) as exc:
+            items.append(("Bootloom state", False, str(exc), True))
+
+        require_assets = bool(has_include or state)
+        try:
+            theme_ok = (theme_real / "theme.conf").is_file()
+            items.append(("Theme folder", theme_ok, paths["theme_dst"], require_assets))
+            if require_assets or theme_ok:
+                for asset in ("font.png", "selection_big.png", "selection_small.png"):
+                    p = theme_real / asset
+                    items.append((f"Asset {asset}", p.is_file() and p.stat().st_size > 0, str(paths["theme_dst"]) + "/" + asset, require_assets))
+                ico_dir = theme_real / "icons"
+                has_icons = ico_dir.is_dir() and any(ico_dir.glob("*.png"))
+                items.append(("Theme icons", has_icons, paths["theme_dst"] + "/icons", require_assets))
+        except PermissionError:
+            items.append(("Theme folder", False, f"{paths['theme_dst']} (permission denied; run with sudo)", True))
+
+        for label, ok, detail, required in items:
+            tag = "ok" if ok else ("!!" if required else "--")
+            log(f"  [{tag}] {label:22s} {detail}")
+        return all(ok for _, ok, _, required in items if required)
 
 
 BACKEND = RefindBackend()

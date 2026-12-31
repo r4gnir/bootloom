@@ -3,6 +3,7 @@ import configparser
 import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
+from typing import Optional
 
 from . import colors, cp437, fonts, icons, presets
 
@@ -19,6 +20,10 @@ PROGRESS_STYLES = ("auto", "bar", "circular", "pill-text", "none")
 MODES = ("auto", "dark", "light")
 RES_ALIASES = {"4k": "3840x2160", "2k": "2560x1440", "1080p": "1920x1080", "720p": "1280x720"}
 
+TITLE_MAX_LEN = 14
+TITLE_PATTERN = r"^[A-Za-z0-9 _.:-]{0,14}$"
+TITLE_ALLOWED_DESC = "letters, digits, spaces, and - _ . :"
+SAFE_TITLE_RE = re.compile(TITLE_PATTERN)
 SAFE_TEXT = re.compile(r'^[^"\\\x00-\x1f\x7f]{0,80}$')
 SAFE_NAME = re.compile(r"^[^'\\\x00-\x1f\x7f]{1,80}$")
 SAFE_BADGE = re.compile(r"^[^'\"\x00-\x1f\x7f]{0,16}$")
@@ -38,7 +43,19 @@ SECURITY_KEYS = ("lock_user",)
 
 
 class ConfigError(ValueError):
-    pass
+    def __init__(self, message, *, field=None):
+        super().__init__(message)
+        self.field = field
+
+
+def normalize_legacy_title(raw):
+    """Map legacy titles into the strict 14-char allowlist for non-breaking upgrades."""
+    text = str(raw or "").strip()
+    if text == "Select Operating System":
+        return "Select System"
+    cleaned = re.sub(r"[^A-Za-z0-9 _.:-]+", " ", text)
+    cleaned = re.sub(r" {2,}", " ", cleaned).strip()
+    return cleaned[:TITLE_MAX_LEN].rstrip()
 
 
 @dataclass
@@ -64,16 +81,16 @@ class Config:
     dividers: bool = True
     icon_style: str = "brand"
     icon_pack: str = "tela-color"
-    title: str = "Select Operating System"
+    title: str = "Select System"
     footer: str = "default"              # default | none | custom text
     progress_bar: bool = True
     progress_style: str = "auto"         # auto | bar | circular | pill-text | none
     wallpaper: str = "background.png"    # a file, or a folder (random one per grub-mkconfig)
     # [boot] / [grub]
     bootloader: str = "auto"             # auto | grub | refind | limine
-    timeout: int = 10
+    timeout: Optional[int] = None        # None ('keep') preserves system timeout; 0..3600 overrides
     enable_os_prober: bool = False
-    default_entry: str = "0"             # index, 'saved', or entry title/id
+    default_entry: str = "keep"          # 'keep', index (incl. '0'), 'saved', or entry title/id
     remember_last: bool = False
     flatten_submenus: bool = False
     hide_recovery: bool = False
@@ -87,16 +104,16 @@ class Config:
     hide_entries: dict = field(default_factory=dict)   # [hide]          entry prefix -> bool
     limine_badges: dict = field(default_factory=dict)  # [limine_badges] OS class -> marker/symbol
     base_dir: Path = field(default_factory=Path.cwd)
-    # Per-invocation intent, never serialized into a theme or shared archive.
+    # Kept for caller compatibility; explicit values now use 'keep' vs concrete literals.
     explicit_boot: tuple = field(default=(), repr=False, compare=False)
 
     @property
     def write_timeout(self):
-        return self.timeout != Config.timeout or "timeout" in self.explicit_boot
+        return self.timeout is not None
 
     @property
     def write_default(self):
-        return self.remember_last or self.default_entry != Config.default_entry or "default_entry" in self.explicit_boot
+        return self.remember_last or self.default_entry.strip().lower() != "keep"
 
     # ------------------------------------------------------------------
     def effective_progress_style(self):
@@ -123,9 +140,9 @@ class Config:
         return int(m.group(1)), int(m.group(2))
 
     def validate(self):
-        def need(cond, msg):
+        def need(cond, msg, *, field=None):
             if not cond:
-                raise ConfigError(msg)
+                raise ConfigError(msg, field=field)
         if self.preset:
             need(self.preset in presets.STARTER_PACKS,
                  f"preset must be one of: {', '.join(sorted(presets.STARTER_PACKS))}")
@@ -164,8 +181,10 @@ class Config:
             except iconpacks.IconPackError as e:
                 raise ConfigError(str(e))
         need(self.progress_style in PROGRESS_STYLES, f"progress_style must be one of: {', '.join(PROGRESS_STYLES)}")
-        need(bool(SAFE_TEXT.match(self.title)), 'title: max 80 chars, no double quotes, backslashes or control characters')
-        need(bool(SAFE_TEXT.match(self.footer)), 'footer: max 80 chars, no double quotes, backslashes or control characters')
+        need(bool(SAFE_TITLE_RE.fullmatch(self.title)),
+             f"title: max {TITLE_MAX_LEN} characters; only {TITLE_ALLOWED_DESC} are allowed", field="title")
+        need(bool(SAFE_TEXT.match(self.footer)),
+             'footer: max 80 chars, no double quotes, backslashes or control characters', field="footer")
         need(self.bootloader in BOOTLOADERS, f"bootloader must be one of: {', '.join(BOOTLOADERS)}")
         need(self.limine_icons in LIMINE_ICONS, f"limine_icons must be one of: {', '.join(LIMINE_ICONS)}")
         need(self.limine_scope in LIMINE_SCOPES, f"limine_scope must be one of: {', '.join(LIMINE_SCOPES)}")
@@ -180,9 +199,11 @@ class Config:
             need(k in cp437.PIXEL_GLYPH_MAP,
                  f"limine_symbol in pixel-glyph mode must be one of: {', '.join(sorted(cp437.PIXEL_GLYPH_MAP))}")
             self.limine_symbol = k
-        need(0 <= self.timeout <= 3600, "timeout must be 0-3600 seconds")
+        if self.timeout is not None:
+            need(type(self.timeout) is int and 0 <= self.timeout <= 3600,
+                 "timeout must be 'keep' or 0-3600 seconds", field="timeout")
         need(bool(SAFE_TEXT.match(self.default_entry)) and len(self.default_entry.strip()) > 0,
-             "default_entry must be a number, 'saved', or a safe entry title/id")
+             "default_entry must be 'keep', a number, 'saved', or a safe entry title/id", field="default_entry")
         need(bool(re.match(r"^[A-Za-z_][A-Za-z0-9_-]{0,30}$", self.lock_user)), "lock_user: letters, digits, _ and - only")
         for k, v in self.names.items():
             need(bool(SAFE_NAME.match(k)) and bool(SAFE_NAME.match(v)),
@@ -230,21 +251,37 @@ _BOOL = {"1": True, "true": True, "yes": True, "on": True, "0": False, "false": 
 
 def _conv(name, typ, raw):
     raw = raw.strip()
+    if name == "timeout" and raw.lower() in ("keep", "auto", ""):
+        return None
+    if name == "default_entry" and raw.lower() == "keep":
+        return "keep"
     if typ is bool:
         if raw.lower() not in _BOOL:
-            raise ConfigError(f"{name}: expected true/false, got '{raw}'")
+            raise ConfigError(f"{name}: expected true/false, got '{raw}'", field=name)
         return _BOOL[raw.lower()]
     if typ is int:
         try:
             return int(raw)
         except ValueError:
-            raise ConfigError(f"{name}: expected a whole number, got '{raw}'")
+            raise ConfigError(f"{name}: expected a whole number, got '{raw}'", field=name)
     if typ is float:
         try:
             return float(raw)
         except ValueError:
-            raise ConfigError(f"{name}: expected a number, got '{raw}'")
+            raise ConfigError(f"{name}: expected a number, got '{raw}'", field=name)
     return raw
+
+
+def _field_typ(name, raw_type):
+    if name == "timeout":
+        return int
+    if raw_type in ("int", int):
+        return int
+    if raw_type in ("float", float):
+        return float
+    if raw_type in ("bool", bool):
+        return bool
+    return str
 
 
 def parse(text, base_dir=None):
@@ -272,8 +309,7 @@ def parse(text, base_dir=None):
         for k, v in cp.items(sec):
             if k not in keys:
                 raise ConfigError(f"[{sec}] unknown option '{k}'. Known: {', '.join(keys)}")
-            typ = {"int": int, "float": float, "bool": bool}.get(
-                types[k] if isinstance(types[k], str) else types[k].__name__, str)
+            typ = _field_typ(k, types[k])
             setattr(cfg, k, _conv(k, typ, v))
     if cp.has_section("names"):
         cfg.names = {k: v.strip() for k, v in cp.items("names")}
@@ -305,8 +341,8 @@ def set_option(cfg, key, raw):
         else:
             cfg.preset = ""
         return cfg.validate()
-    t = types[key]
-    setattr(cfg, key, _conv(key, {"int": int, "float": float, "bool": bool}.get(getattr(t, "__name__", ""), str), raw))
+    t = _field_typ(key, types[key])
+    setattr(cfg, key, _conv(key, t, raw))
     if key in ("timeout", "default_entry") and key not in cfg.explicit_boot:
         cfg.explicit_boot += (key,)
     return cfg.validate()
@@ -339,7 +375,7 @@ def dump(cfg, *, appearance=False):
         # Keep legacy appearances readable by releases without the frame option.
         if k == "frame" and v == "none" and "frame" not in presets.STARTER_PACKS.get(cfg.preset, {}):
             continue
-        lines.append(f"{k} = {b(v) if isinstance(v, bool) else v}")
+        lines.append(f"{k} = {'keep' if (k == 'timeout' and v is None) else (b(v) if isinstance(v, bool) else v)}")
     if appearance:
         if cfg.icon_map:
             lines += ["", "[icons]"] + [f"{k} = {v}" for k, v in cfg.icon_map.items()]
@@ -353,7 +389,7 @@ def dump(cfg, *, appearance=False):
             continue
         if k in ("limine_icons", "limine_scope") and cfg.bootloader == "auto" and v == ("default" if k == "limine_icons" else "same") and not cfg.limine_symbol and not cfg.limine_badges:
             continue
-        lines.append(f"{k} = {b(v) if isinstance(v, bool) else v}")
+        lines.append(f"{k} = {'keep' if (k == 'timeout' and v is None) else (b(v) if isinstance(v, bool) else v)}")
     lines += ["", "[security]", f"lock_user = {cfg.lock_user}"]
     if cfg.names:
         lines += ["", "[names]"] + [f"{k} = {v}" for k, v in cfg.names.items()]

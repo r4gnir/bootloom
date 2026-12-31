@@ -14,6 +14,9 @@ document.getElementById("btnReviewEdit").addEventListener("click", event => {
 async function refreshReviewPage() {
   const sequence = ++reviewSequence;
   const field = id => document.getElementById(id);
+  const refreshBtn = field("btnRefreshDryRun");
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "Refreshing…";
   const safety = field("reviewSafetyList");
   const changes = field("plainChangesList");
   const status = (where, label, description, kind) => {
@@ -59,8 +62,13 @@ async function refreshReviewPage() {
     const r = await api("/api/dry-run", { method: "POST", body: JSON.stringify({config: CFG}) });
     if (sequence !== reviewSequence || submitted !== JSON.stringify(CFG)) return;
     if (r.blocked) {
-      summary.textContent = (r.saved ? "Design saved. " : "") + "Installation blocked. Your boot menu is unchanged.";
-      status(safety, "Failed", r.blocked, "fail");
+      summary.textContent = (r.saved ? "Design saved to theme.conf. " : "") +
+        "Installation blocked by a system conflict. Your boot menu is unchanged.";
+      if (r.saved) {
+        status(safety, "Saved", "Your settings are saved in theme.conf. Saving did not fail.", "pass");
+      }
+      status(safety, "Blocked", r.blocked, "fail");
+      status(safety, "Next", "Resolve the conflict above (back up first and keep old theme artwork), then click Refresh review.", "info");
       safety.closest("section").hidden = false;
       return;
     }
@@ -69,7 +77,7 @@ async function refreshReviewPage() {
     field("reviewCfgTitle").textContent = r.config_file;
     field("dryRunLog").textContent = r.plan;
     field("grubDiffBlock").textContent = r.config_block || "No managed block returned";
-    status(changes, "Timeout", CFG.timeout === 10 ? "Keep the current timeout" : CFG.timeout + " seconds", "info");
+    status(changes, "Timeout", CFG.timeout === null ? "Keep the current timeout" : CFG.timeout + " seconds", "info");
     status(changes, "Default", defaultDescription(), "info");
     if (r.bootloader === "grub") {
       if (r.clipped_title) {
@@ -104,8 +112,12 @@ async function refreshReviewPage() {
       status(safety, label, check.title + " · " + check.detail, check.status);
     }
     if (r.fixture_root) status(safety, "Test root", "Terminal commands are disabled for this preview.", "info");
+    if (r.dry_requires_sudo) {
+      status(safety, "Notice", "Some boot files are root-only. Step 1 uses sudo so dry-run can verify them before you install.", "warn");
+    }
     safety.closest("section").hidden = !safety.childElementCount;
-    if (r.saved && !r.fixture_root && !r.unknown?.length && r.command && r.dry_command) {
+    const canShowCommands = r.saved && !r.fixture_root && r.command && r.dry_command && !r.unresolved_loader;
+    if (canShowCommands) {
       field("reviewCommands").hidden = false;
       field("jumpToCommands").hidden = false;
       field("dryCmdText").textContent = r.dry_command;
@@ -113,7 +125,7 @@ async function refreshReviewPage() {
       if (!checks.some(check => check.status === "fail")) {
         field("reviewInstall").hidden = false;
         field("applyCmdText").textContent = r.command;
-        field("doctorCmdText").textContent = "./bootloom doctor --bootloader " + r.bootloader;
+        field("doctorCmdText").textContent = r.doctor_command || ("./bootloom doctor --bootloader " + r.bootloader);
         field("copyApplyCmd").disabled = field("copyDoctorCmd").disabled = false;
         field("reviewRestoreHint").textContent = r.recovery_command
           ? "Installing saves the current GRUB setup, replacing the previous recovery point. Preview recovery first. If the plan matches, run the same command without --dry-run."
@@ -121,7 +133,9 @@ async function refreshReviewPage() {
         field("reviewRestoreText").textContent = r.recovery_command || r.restore_command;
         field("copyReviewRestore").disabled = false;
         field("reviewRestore").hidden = false;
-        summary.textContent += ". Check the plan, then follow the terminal steps.";
+        summary.textContent += r.dry_requires_sudo
+          ? ". Protected files require sudo in Step 1. Run Step 3 before rebooting."
+          : ". Check the plan, then follow the terminal steps.";
       } else summary.textContent += ". Resolve failed safety checks before installing.";
     } else if (r.saved) {
       summary.textContent += r.fixture_root ? ". Preview only." : ". Check the warnings below before installing.";
@@ -129,6 +143,11 @@ async function refreshReviewPage() {
   } catch (e) {
     if (sequence !== reviewSequence) return;
     summary.textContent = "Review could not finish. " + e.message +
-      " Check the bootloader in Help before installing.";
+      (e.hint ? " " + e.hint : " Check the bootloader in Help before installing.");
+  } finally {
+    if (sequence === reviewSequence) {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Refresh review";
+    }
   }
 }
