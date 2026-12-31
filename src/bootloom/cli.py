@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import (__version__, artwork, bootloaders, build, bundles, colors, config, distro, fonts, iconpacks, icons,
+from . import (__version__, artwork, bootloaders, build, bundles, colors, config, distro, errors, fonts, iconpacks, icons,
                github, installer, layouts, presets, wallpapers)
 
 HERE = Path(__file__).resolve().parent.parent.parent
@@ -15,10 +15,10 @@ HERE = Path(__file__).resolve().parent.parent.parent
 DESCRIPTION = """\
 Bootloom multi-bootloader theme customizer & visual builder (GRUB2, rEFInd, Limine v8+; stdlib only).
 
-  detect      detect active bootloader (GRUB2, rEFInd, Limine, or unsupported loaders)
-  studio      open the interactive visual customizer in your browser (no root needed)
-  theme       list GRUB themes or install one locally or from GitHub
-  init        create theme.conf (supports --preset and beginner prompts)
+  detect      detect firmware, ESP, and active bootloader (GRUB2, rEFInd, Limine, or unsupported)
+  studio      open the local browser customizer UI (no root needed)
+  theme       list or install built-in GRUB themes locally or from GitHub
+  init        create theme.conf (supports --preset, --defaults, and guided prompts)
   presets     list curated starter theme packs
   preview     render preview.png (or --qemu to boot real GRUB2 in QEMU)
   build       build the theme into ./build/bootloom without installing
@@ -31,7 +31,7 @@ Bootloom multi-bootloader theme customizer & visual builder (GRUB2, rEFInd, Limi
   import      extract & validate a shared/downloaded .bootloom or .zip theme
   password    lock GRUB2 'e' and 'c' keys behind a password (--remove to undo)
   uninstall   remove everything that install added
-  doctor      check bootloader compatibility, fonts, backups, and boot safety
+  doctor      check bootloader compatibility, fonts, mounts, backups, and boot safety
   fonts       list the bundled fonts
 """
 
@@ -71,11 +71,17 @@ def wizard(cfg):
         cfg.icon_style = _ask_choice("Icon style:", list(icons.STYLES), cfg.icon_style)
         cfg.progress_style = _ask_choice("Countdown timer:", list(config.PROGRESS_STYLES), cfg.progress_style)
 
-    t = input(f"\nTitle text [{cfg.title}] (type - for none): ").strip()
-    if t == "-":
-        cfg.title = ""
-    elif t:
-        cfg.title = t
+    while True:
+        t = input(f"\nTitle text [{cfg.title}] (max {config.TITLE_MAX_LEN} chars, - for none): ").strip()
+        if t == "-":
+            cfg.title = ""
+            break
+        if not t:
+            break
+        if config.SAFE_TITLE_RE.fullmatch(t):
+            cfg.title = t
+            break
+        print(f"Title must be at most {config.TITLE_MAX_LEN} characters ({config.TITLE_ALLOWED_DESC}).")
 
     os_prober = input("\nDual-booting Windows or another OS (enable os-prober)? [y/N]: ").strip().lower()
     if os_prober in ("y", "yes"):
@@ -271,8 +277,11 @@ def _confirm_install(args, cfg):
         priv = installer.Priv(args.root, dry=True)
         installer.check_grub_conflicts(priv)
         print("Bootloom will save the current GRUB menu, settings and managed theme before switching.")
-        if grub_recovery.available(priv):
-            print("A successful install replaces your previous recovery point.")
+        try:
+            if grub_recovery.available(priv):
+                print("A successful install replaces your previous recovery point.")
+        except (PermissionError, installer.InstallError):
+            print("Note: could not inspect the existing recovery point without sudo.")
     print("This will install the theme into your bootloader (use --dry-run first to see every change).")
     try:
         if input("Continue? [y/N] ").strip().lower() in ("y", "yes"):
@@ -307,6 +316,10 @@ def cmd_install(args):
             if new_config:
                 with conf.open("x", encoding="utf-8") as stream:
                     stream.write(config.dump(cfg))
+                if os.geteuid() == 0:
+                    suid, sgid = os.environ.get("SUDO_UID", ""), os.environ.get("SUDO_GID", "")
+                    if suid.isdigit() and sgid.isdigit():
+                        os.chown(conf, int(suid), int(sgid))
             else:
                 with tempfile.TemporaryDirectory(dir=conf.parent) as tmp:
                     staged = Path(tmp) / "theme.conf"
@@ -348,10 +361,17 @@ def cmd_uninstall(args):
     if not args.dry_run and not args.yes:
         if args.bootloader in (None, "auto", "grub"):
             from . import grub_recovery
-            if grub_recovery.available(installer.Priv(args.root, dry=True)):
-                print(f"Removing the GRUB theme also deletes its recovery point. To undo only the last install, "
-                      f"cancel and inspect {grub_recovery.PREVIEW}")
-        if input("Remove the theme and every file bootloom added? [y/N] ").strip().lower() not in ("y", "yes"):
+            try:
+                if grub_recovery.available(installer.Priv(args.root, dry=True)):
+                    print(f"Removing the GRUB theme also deletes its recovery point. To undo only the last install, "
+                          f"cancel and inspect {grub_recovery.PREVIEW}")
+            except (PermissionError, installer.InstallError):
+                print("Note: could not inspect the existing recovery point without sudo.")
+        try:
+            ans = input("Remove the theme and every file bootloom added? [y/N] ").strip().lower()
+        except EOFError:
+            ans = ""
+        if ans not in ("y", "yes"):
             return 1
     installer.uninstall(dict(root=args.root, dry_run=args.dry_run, no_regen=args.no_regen,
                              bootloader=getattr(args, "bootloader", None), esp=getattr(args, "esp", None)))
@@ -467,7 +487,8 @@ def cmd_export(args):
                 p = Path(tmp) / "cover.png"
                 preview.render(res, cov_cfg, p, scale=min(1.0, 640 / max(1, res.W)), compress_level=6)
                 cov_bytes = p.read_bytes()
-        except Exception:
+        except Exception as exc:
+            print(f"note: could not render automatic cover preview ({exc}); exporting without cover.", file=sys.stderr)
             cov_bytes = None
     out = bundles.export_bundle(cfg, args.out, metadata=meta, preview_png=cov_bytes)
     print(f"Exported shareable theme package to {out}")
@@ -650,8 +671,12 @@ def main(argv=None):
         return args.fn(args) or 0
     except (config.ConfigError, build.BuildError, installer.InstallError, fonts.FontError,
             iconpacks.IconPackError, wallpapers.WallpaperError, bundles.BundleError, qemu_preview.QemuPreviewError,
-            bootloaders.UnsupportedBootloaderError, ValueError, OSError, subprocess.SubprocessError) as e:
-        print(f"error: {e}", file=sys.stderr)
+            bootloaders.UnsupportedBootloaderError, ValueError, OSError, UnicodeDecodeError, EOFError,
+            subprocess.SubprocessError) as e:
+        msg, hint, _, _ = errors.describe_error(e)
+        print(f"error: {msg}", file=sys.stderr)
+        if hint:
+            print(f"hint: {hint}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         print("\nAborted.", file=sys.stderr)

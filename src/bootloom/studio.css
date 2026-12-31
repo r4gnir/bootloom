@@ -440,10 +440,10 @@
   #reviewCommands p { margin:0; color:var(--ink-soft); }
   #reviewCommands .terminal-step {
     display:grid;
-    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
-    align-items:center;
-    gap:24px;
-    padding-top:16px;
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+    gap:8px;
+    padding-top:14px;
     border-top:1px solid var(--border-inner);
   }
   #reviewInstall { display:grid; gap:16px; }
@@ -1498,5 +1498,50 @@
   .layout-tile[data-layout="rail"] .layout-thumb-panel { border-left:4px solid #c4ff45; }
   .layout-tile[data-layout="blueprint"] .layout-thumb-panel { border-style:dashed; background:repeating-linear-gradient(90deg,#c4ff451c 0 1px,transparent 1px 6px); }
   .layout-tile[data-layout="editorial"] i:first-child { height:5px; width:65%; }
+
+  .status-tag.unknown { color: var(--warn); }
+  .field-hint { display:block; font-size:12px; color:var(--muted); margin-top:4px; }
+  .upload-progress {
+    display:none; align-items:center; gap:10px; padding:10px 12px; margin-top:8px;
+    border-radius:8px; background:var(--bg-well); border:1.5px solid var(--accent-border);
+    font-size:12.5px;
+  }
+  .upload-progress.show { display:flex; }
+  .upload-thumb {
+    width:44px; height:28px; object-fit:cover; border-radius:4px;
+    border:1px solid var(--border); flex-shrink:0; background:var(--bg-deep);
+  }
+  .upload-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .upload-meter { width:100%; height:6px; accent-color:var(--accent); }
+  .is-uploading .dropzone, .dropzone.is-uploading { border-color:var(--accent-border); opacity:0.86; }
+  .wall-head-row { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .custom-icon-form { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .custom-icon-form select, .custom-icon-form input[type="text"] { flex:1 1 130px; min-height:36px; }
+  .custom-icon-row {
+    display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:7px;
+    background:var(--bg-well); border:1px solid var(--border-inner); margin-top:6px;
+  }
+  .custom-icon-thumb { width:24px; height:24px; object-fit:contain; border-radius:4px; background:var(--bg-deep); flex-shrink:0; }
+  .custom-icon-meta { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+  .help-steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-top:10px; }
+  .help-step {
+    padding:14px 16px; border-radius:8px; background:var(--bg-well); border:1px solid var(--border);
+  }
+  .help-step h3 { margin:0 0 8px; font-size:14.5px; font-family:var(--display); }
+  .help-step ol { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+  .help-table-wrap { overflow-x:auto; margin-top:10px; border:1px solid var(--border); border-radius:8px; }
+  .help-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .help-table th, .help-table td { padding:9px 12px; border-bottom:1px solid var(--border-inner); text-align:left; vertical-align:top; }
+  .help-table th { background:var(--bg-well); font-weight:700; color:var(--ink); }
+  .help-table tr:last-child td { border-bottom:0; }
+  .help-table code { font-family:var(--mono); font-size:12px; color:var(--accent-link); white-space:nowrap; }
+  .help-ref-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-top:10px; font-size:13px; }
+  .help-ref-card { padding:12px 14px; border-radius:8px; background:var(--bg-well); border:1px solid var(--border-inner); }
+  .help-ref-card strong { display:block; margin-bottom:4px; }
+  #helpRecoveryCard .terminal-step { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  #helpRecoveryCard .cmd-box code { flex:1; min-width:0; font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation:none; border-top-color:var(--accent); }
+  }
   .layout-tile:is([data-layout="cards"],[data-layout="showcase"],[data-layout="dashboard"]) i { height:4px; }
   .layout-tile[data-layout="showcase"] i { height:7px; border-radius:3px; }

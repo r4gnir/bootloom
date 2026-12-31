@@ -263,8 +263,9 @@ class LocalWorkflow(unittest.TestCase):
         request("/api/preview", {}, token=False, status=403)
         original = self.conf.read_bytes()
         for change in (dict(names={"Work": ""}), dict(names={"bad=key": "OS"}),
-                       dict(hide_entries={"Linux": "false"}), dict(timeout=None), dict(timeout=1.5),
+                       dict(hide_entries={"Linux": "false"}), dict(timeout=-1), dict(timeout=1.5),
                        dict(remember_last="false"), dict(blur_radius=41), dict(panel_shadow=33),
+                       dict(title="X" * 15), dict(title="Bad<Title"),
                        dict(default_entry="Linux", hide_entries={"Linux": True})):
             with self.subTest(change=change):
                 for route in ("/api/save", "/api/dry-run"):
@@ -308,7 +309,7 @@ class LocalWorkflow(unittest.TestCase):
             with self.subTest(loader=loader):
                 if loader == "grub" and not HAVE_MKFONT:
                     self.skipTest("GRUB preview requires grub-mkfont")
-                cfg = dict(bootloader=loader, resolution="480x270", title="X" * 80)
+                cfg = dict(bootloader=loader, resolution="480x270", title="X" * 14)
                 payload = dict(config=cfg, fast=False, long_menu=True)
                 first = request("/api/preview", dict(payload, selected=0))
                 self.assertEqual(first["generated_file"], {
@@ -484,3 +485,111 @@ class LocalWorkflow(unittest.TestCase):
         preview._over(rows, -1, 0, [bytes([240, 255, 150, 255] * 2)], 2, 1, 3, 1)
         self.assertEqual(rows[0], bytes([240, 255, 150, 40, 50, 60, 70, 40, 10, 20, 30, 40]))
         self.assertEqual(preview._fit_cells("Very long title", 7), "Very...")
+
+    def test_binary_uploads_icons_inspect_id_and_refind_doctor(self):
+        srv, state = studio.start_server(self.conf, port=0, root=str(self.root))
+        thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(lambda: (srv.shutdown(), srv.server_close(), state.close(), thread.join(5)))
+        port = srv.server_address[1]
+
+        def req_raw(path, data=b"", headers=None, method="POST", status=200):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+            try:
+                hdrs = {"X-Bootloom-Token": state.token}
+                if headers:
+                    hdrs.update(headers)
+                conn.request(method, path, body=data, headers=hdrs)
+                resp = conn.getresponse()
+                raw = resp.read()
+                self.assertEqual(resp.status, status, raw[:200])
+                return json.loads(raw)
+            finally:
+                conn.close()
+
+        # Raw binary wallpaper upload
+        png_data = self.wall.read_bytes()
+        up = req_raw("/api/upload-wallpaper", png_data, {
+            "Content-Type": "application/octet-stream",
+            "X-Bootloom-Filename": "fast.png",
+        })
+        self.assertEqual(up["path"], "walls/fast.png")
+        self.assertEqual((up["width"], up["height"], up["format"]), (40, 24, "png"))
+        self.assertEqual((self.base / up["path"]).read_bytes(), png_data)
+
+        # Custom icon upload (raw binary) + validation + remove
+        tiny = self.base / "ic.png"
+        make_png(tiny, 32, 32, lambda *_: (100, 150, 200))
+        ic_res = req_raw("/api/upload-icon", tiny.read_bytes(), {
+            "Content-Type": "application/octet-stream",
+            "X-Bootloom-Icon-Class": "ubuntu",
+            "X-Bootloom-Filename": "ubuntu.png",
+        })
+        self.assertEqual((ic_res["cls"], ic_res["path"], ic_res["width"], ic_res["height"]),
+                         ("ubuntu", "custom_icons/ubuntu.png", 32, 32))
+        self.assertTrue(ic_res["thumb_b64"])
+        req_raw("/api/upload-icon", tiny.read_bytes(), {
+            "Content-Type": "application/octet-stream",
+            "X-Bootloom-Icon-Class": "BAD/CLASS",
+        }, status=400)
+        req_raw("/api/remove-icon", json.dumps({"cls": "ubuntu"}).encode(),
+                {"Content-Type": "application/json"})
+
+        # Explicit keep timeout & default save cleanly
+        keep_save = req_raw("/api/save", json.dumps({"config": {
+            "bootloader": "grub", "timeout": None, "default_entry": "keep", "resolution": "480x270",
+        }}).encode(), {"Content-Type": "application/json"})
+        self.assertIn("timeout = keep", keep_save["conf_text"])
+        self.assertIn("default_entry = keep", keep_save["conf_text"])
+
+        # Bundle inspect_id reuse + overwrite user theme (refuse builtin)
+        cfg = config.Config(base_dir=self.base, wallpaper="background.png", title="Test Pack")
+        bpath = self.base / "demo.bootloom"
+        bundles.export_bundle(cfg, bpath, {"name": "My Demo"})
+        b64 = base64.b64encode(bpath.read_bytes()).decode()
+        insp = req_raw("/api/bundles/inspect", json.dumps({"zip_b64": b64, "apply": False}).encode(),
+                       {"Content-Type": "application/json"})
+        self.assertTrue(insp["inspect_id"])
+        self.assertFalse(insp["conflict"]["exists"])
+        saved_lib = req_raw("/api/bundles/inspect", json.dumps({
+            "inspect_id": insp["inspect_id"], "apply": True, "save_to_library": True, "name": "My Demo",
+        }).encode(), {"Content-Type": "application/json"})
+        self.assertTrue(any(t["slug"] == "my-demo" for t in saved_lib["themes"]))
+        req_raw("/api/bundles/inspect", json.dumps({
+            "inspect_id": insp["inspect_id"], "save_to_library": True, "name": "My Demo", "overwrite": False,
+        }).encode(), {"Content-Type": "application/json"}, status=400)
+        over = req_raw("/api/bundles/inspect", json.dumps({
+            "inspect_id": insp["inspect_id"], "save_to_library": True, "name": "My Demo", "overwrite": True,
+        }).encode(), {"Content-Type": "application/json"})
+        self.assertTrue(over["conflict"]["exists"])
+        req_raw("/api/bundles/inspect", json.dumps({
+            "inspect_id": insp["inspect_id"], "save_to_library": True, "name": "sundial", "overwrite": True,
+        }).encode(), {"Content-Type": "application/json"}, status=400)
+
+        # rEFInd doctor checks every required asset cleanly (no leaked loop var bug)
+        from bootloom.bootloaders import refind as ref_mod
+        efir = self.root / "refind_root"
+        esp = efir / "boot/efi"
+        rcfg = esp / "EFI/refind/refind.conf"
+        tdir = esp / "EFI/refind/themes/bootloom"
+        (tdir / "icons").mkdir(parents=True)
+        (efir / "etc/bootloom").mkdir(parents=True)
+        (efir / "etc/bootloom/refind.json").write_text(json.dumps({
+            "bootloader": "refind", "cfg_file": "/boot/efi/EFI/refind/refind.conf",
+            "theme_dst": "/boot/efi/EFI/refind/themes/bootloom",
+        }))
+        rcfg.write_text("include themes/bootloom/theme.conf\n")
+        (tdir / "theme.conf").write_text("# rEFInd theme\n")
+        (tdir / "icons/os_linux.png").write_bytes(b"png")
+        for fname in ("font.png", "selection_big.png", "selection_small.png"):
+            (tdir / fname).write_bytes(b"png")
+        mounts = efir / "proc/mounts"
+        mounts.parent.mkdir(parents=True)
+        mounts.write_text("/dev/vda1 /boot/efi vfat rw 0 0\n")
+        logs = []
+        ok = ref_mod.BACKEND.doctor(dict(root=str(efir), esp="/boot/efi"), log=logs.append)
+        self.assertTrue(ok, "\n".join(logs))
+        (tdir / "font.png").unlink()
+        logs2 = []
+        self.assertFalse(ref_mod.BACKEND.doctor(dict(root=str(efir), esp="/boot/efi"), log=logs2.append))
+        self.assertTrue(any("font.png" in ln and "[!!]" in ln for ln in logs2), logs2)

@@ -46,6 +46,37 @@ check_loader() {
     fi
 }
 
+check_conflicts() {
+    legacy=
+    for path in /etc/onepiece-grub /usr/local/sbin/onepiece-grub-patch /usr/local/bin/onepiece-grub-patch \
+        /etc/kernel/postinst.d/zzz-onepiece-patch /etc/kernel/postrm.d/zzz-onepiece-patch; do
+        if [ -e "$path" ] || [ -L "$path" ]; then
+            legacy="${legacy:+$legacy, }$path"
+        fi
+    done
+    if [ -d /etc/grub.d ]; then
+        for script in /etc/grub.d/*; do
+            [ -f "$script" ] && [ -x "$script" ] || continue
+            case "$(basename "$script" | tr 'A-Z' 'a-z')" in
+                *onepiece*) legacy="${legacy:+$legacy, }$script" ;;
+            esac
+        done
+    fi
+    for settings in /etc/default/grub /etc/default/grub.d/*.cfg; do
+        [ -f "$settings" ] || continue
+        [ -r "$settings" ] || fail "Cannot read $settings. Ask an administrator to inspect the boot settings."
+        if grep -Eiq '^[[:space:]]*#[[:space:]]*(>>>|<<<)[[:space:]]*onepiece-grub\b' "$settings"; then
+            legacy="${legacy:+$legacy, }$settings"
+        fi
+        if [ "$settings" != /etc/default/grub ] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?GRUB_THEME[[:space:]]*=' "$settings"; then
+            fail "$settings sets GRUB_THEME after /etc/default/grub. Resolve the override before continuing."
+        fi
+    done
+    if [ -n "$legacy" ]; then
+        fail "Legacy onepiece-grub integration detected at $legacy. Disable it with its original installer before switching."
+    fi
+}
+
 check_saved_default() {
     # Match the filesystem containing grub.cfg, not unrelated parent mounts.
     mount=$(awk -v dest="$boot" '
@@ -99,7 +130,14 @@ menu_signature() (
             [ -s "$item" ] && [ ! -L "$item" ] || continue
             kernel=$(awk '$1=="linux" || $1=="efi" {print $2; exit}' "$item")
             case "$kernel" in ""|*..*|*memtest*) continue ;; esac
-            [ -s "/boot/${kernel#/}" ] || continue
+            krel="${kernel#/}"
+            if [ -s "/boot/$krel" ]; then
+                :
+            elif [ "${krel#boot/}" != "$krel" ] && [ -s "/$krel" ]; then
+                :
+            else
+                continue
+            fi
             sha256sum "$item" >> "$2"
             found=yes
         done
@@ -108,8 +146,13 @@ menu_signature() (
 )
 
 check_theme_menu() {
-    grep -Eq '^[[:space:]]*set theme=.*/themes/bootloom/theme\.txt' "$1" ||
-        fail "Menu does not load Bootloom. Check GRUB_THEME and /etc/grub.d."
+    last_theme=$(awk '/^[[:space:]]*set[[:space:]]+theme=/ {t=$0} END {print t}' "$1")
+    printf '%s\n' "$last_theme" | grep -Eq '/themes/bootloom/([^/[:space:]]+/)*theme\.txt' ||
+        fail "Menu does not load Bootloom as the final theme. Check GRUB_THEME and /etc/grub.d."
+    for act in Restart Shutdown; do
+        count=$(grep -Eic "^[[:space:]]*menuentry[[:space:]]+(\"${act}\"|'${act}'|${act})[[:space:]]" "$1" || true)
+        [ "$count" -le 1 ] || fail "Multiple $act entries in the generated menu. Check other generators in /etc/grub.d."
+    done
     for face in main small title; do
         grep -Fq "/themes/bootloom/$face.pf2" "$1" ||
             fail "Missing $face font in the generated menu. Check /etc/grub.d/41_bootloom."

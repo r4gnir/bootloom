@@ -235,3 +235,16 @@ class DesignTests(unittest.TestCase):
                         self.assertLess(layout.title.x + layout.title.w, layout.menu.x)
                     if key == "editorial":
                         self.assertEqual(layouts.pos_expr(layout, 0, 0)[0], str(layout.x0))
+
+    def test_all_shipped_themes_and_presets_satisfy_title_allowlist(self):
+        for name, spec in presets.STARTER_PACKS.items():
+            title = spec.get("title", "")
+            self.assertRegex(title, config.SAFE_TITLE_RE, f"preset {name!r}: {title!r}")
+        themes = bundles.list_local_themes(builtin_only=True)
+        self.assertEqual(len(themes), 30)
+        for t in themes:
+            cfg = bundles.read_grub_appearance(t["dir"])
+            self.assertRegex(cfg.title, config.SAFE_TITLE_RE, f"theme {t['slug']!r}: {cfg.title!r}")
+        self.assertRegex(config.Config().title, config.SAFE_TITLE_RE)
+        self.assertEqual(config.normalize_legacy_title("Select Operating System"), "Select System")
+        self.assertEqual(len(config.normalize_legacy_title("A" * 40)), config.TITLE_MAX_LEN)

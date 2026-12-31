@@ -67,8 +67,8 @@ icon_pack = builtin
 # brand | neon | candy | glass | outline | filled | tinted | mono-badge | none
 icon_style = brand
 
-# Leave empty for no title
-title = Select Operating System
+# Leave empty for no title (max 14 chars: letters, digits, spaces, and - _ . :)
+title = Select System
 
 # default | none | any custom text
 footer = default
@@ -85,11 +85,11 @@ wallpaper = builtin:solid
 [boot]
 # Target bootloader: auto (recommended: detects active loader), grub, refind, or limine
 bootloader = auto
-timeout = 10
+timeout = keep
 # Set true to make GRUB detect Windows and other OSes
 enable_os_prober = false
-# Default boot entry: 0 (first), saved, or an exact OS name/id
-default_entry = 0
+# Default boot entry: keep (leave unchanged), 0 (first), saved, or an exact OS name/id
+default_entry = keep
 # Remember last booted OS (automatically guarded against Btrfs/ZFS/LVM where grubenv is read-only)
 remember_last = false
 # Flatten "Advanced options" submenus into the top menu (GRUB2 only)

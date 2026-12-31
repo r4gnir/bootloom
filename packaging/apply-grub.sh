@@ -125,10 +125,19 @@ else
         fail "No prebuilt Bootloom theme is installed. Check the active /boot and original installer."
     original=$defaults
 fi
+check_conflicts
 check_saved_default "$original"
 menu_signature "$cfg" "$work/before"
 if [ "$old" = yes ]; then check_theme_menu "$cfg"; fi
 if [ "$action" = doctor ]; then
+    [ -s "$dest/theme.txt" ] || fail "Missing or empty $dest/theme.txt."
+    last_widget=$(awk '/^\+[[:space:]]+[A-Za-z0-9_]+/ {w=$2} END {print w}' "$dest/theme.txt")
+    [ "$last_widget" = "image" ] || fail "panel.png is not listed last in $dest/theme.txt."
+    for face in main small title; do
+        [ -s "$dest/$face.pf2" ] || fail "Missing or empty font $dest/$face.pf2."
+    done
+    grep -Fq "GRUB_THEME=\"$dest/theme.txt\"" "$defaults" ||
+        fail "$defaults does not contain GRUB_THEME=\"$dest/theme.txt\"."
     echo "Verified $(cat "$state/selection") in $dest."
     if [ -d "$backup" ]; then echo "Recovery snapshot retained. Run confirm only after successfully rebooting."; fi
     exit 0
@@ -217,7 +226,12 @@ fi
 mv -fT -- "$pending/new-defaults" "$defaults"
 "$generator" -o "$stage/grub.cfg" || fail "GRUB menu generation failed. Check the generator output above."
 menu_signature "$stage/grub.cfg" "$work/after"
-cmp -s "$work/before" "$work/after" || fail "Boot entries, default or serial terminals changed. Check your GRUB generators before retrying."
+if ! cmp -s "$work/before" "$work/after"; then
+    if command -v diff >/dev/null 2>&1; then
+        diff -u "$work/before" "$work/after" >&2 || true
+    fi
+    fail "Boot entries, default or serial terminals changed. Check your GRUB generators before retrying."
+fi
 if [ "$action" = install ]; then check_theme_menu "$stage/grub.cfg"; fi
 chmod --reference="$cfg" "$stage/grub.cfg"
 cmp -s "$cfg" "$saved/grub.cfg" || fail "The active menu changed during generation. Check for a concurrent update."
@@ -237,4 +251,4 @@ else
 fi
 editing=no
 echo "Bootloom: $action complete."
-echo "Inspect the boot menu before rebooting. After a successful boot run confirm. To undo, review recover --dry-run."
+echo "Inspect the boot menu and run doctor before rebooting. After a successful boot run confirm. To undo, review recover --dry-run."

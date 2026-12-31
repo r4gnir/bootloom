@@ -79,6 +79,16 @@ Studio saves the design even if a conflict blocks installation. **Review** ident
 
 Reopen **Review** and repeat the dry run. If you disabled a previous installer, the recovery point will reflect the state **after** that change. Keep the independent backup of the original installation.
 
+### Why a legacy theme can look gone while still blocking installs
+
+If Bootloom's `# >>> bootloom >>>` block was added *below* an older `# >>> onepiece-grub >>>` block (from an earlier Bootloom version), GRUB uses the later `GRUB_THEME=` line so the old wallpaper disappears visually and `41_onepiece` exits early. However, `/etc/grub.d/41_onepiece_actions` has no `GRUB_THEME` check and still appends duplicate `Restart`/`Shutdown` entries, and `/etc/kernel/post{inst,rm}.d/zzz-onepiece-patch` still runs on kernel updates.
+
+Safe one-time cleanup procedure before retrying `install`:
+1. Make a root-only backup of `/etc/default/grub`, `/etc/grub.d`, `/etc/onepiece-grub`, `/etc/bootloom`, `/usr/local/sbin/onepiece-grub-patch`, `/etc/kernel/post{inst,rm}.d/zzz-onepiece-patch`, and `/boot/grub/grub.cfg` (keep `/boot/grub/themes/onepiece` intact).
+2. Confirm with `dpkg -S` (or your package manager) that none of the legacy files belong to an OS package.
+3. Quarantine or disable the legacy files with its original uninstaller, remove the `# >>> onepiece-grub >>>` … `# <<< onepiece-grub <<<` block from `/etc/default/grub` (leaving `# >>> bootloom >>>` and distribution lines intact), and comment out any bare `GRUB_THEME="/boot/grub/themes/onepiece/..."` line outside markers.
+4. Run `sudo ./bootloom install --bootloader grub --dry-run`, confirm the plan, install (which creates Bootloom's verified recovery point in `/etc/bootloom/grub-previous.zip`), then run `sudo ./bootloom doctor --bootloader grub` **before rebooting**.
+
 During a normal install Bootloom checks the regenerated menu for syntax errors, a conflicting final theme, duplicate Restart or Shutdown entries, and missing OS boot commands. It also checks the installed theme and fonts. If the operation fails and Bootloom reports a successful rollback, it has already undone that attempt. Check the reported problem before retrying. Running `recover` at that point could undo an earlier successful install.
 
 ## Undo a local GRUB installation

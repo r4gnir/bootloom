@@ -17,4 +17,4 @@
 - Warn about long GRUB entry titles in Review and show the exact Limine settings generated from the selected wallpaper.
 - Check inherited GRUB saved defaults before installation and regeneration on filesystems with restricted GRUB environment writes.
 
-The application still reports 5.0.0. This branch has no new stable release tag.
+The application now reports 2.0.0 to align with the **Bootloom v2** GitHub release (the immutable `grub-v2` tag and download URLs are unchanged). This branch has no new release tag yet.

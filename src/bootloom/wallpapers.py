@@ -105,8 +105,10 @@ def _http_json(url, timeout=15):
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        if e.code == 403:
+        if e.code == 429 or (e.code == 403 and e.headers.get("X-RateLimit-Remaining") == "0"):
             raise WallpaperError("GitHub API rate limit reached; try again later or pass a direct image URL")
+        if e.code == 403:
+            raise WallpaperError(f"GitHub HTTP 403 (forbidden) for {url}")
         if e.code == 404:
             raise WallpaperError(f"GitHub resource not found: {url}")
         raise WallpaperError(f"GitHub HTTP {e.code} for {url}")
@@ -219,6 +221,32 @@ def convert_to_png(src_path, dst_png=None):
             data = target.read_bytes()
             if data.startswith(b"\x89PNG\r\n\x1a\n"):
                 return _save_unique(dst, data)
+    return None
+
+
+def resize_cover_native(src_path, dst_png, width, height, stretch=False):
+    """Fast cover-scale (or stretch) conversion to PNG using magick/convert/ffmpeg if available."""
+    src = Path(src_path)
+    dst = Path(dst_png)
+    magick = shutil.which("magick") or shutil.which("convert")
+    ffmpeg = shutil.which("ffmpeg")
+    if not (magick or ffmpeg):
+        return None
+    with tempfile.TemporaryDirectory(prefix="bootloom-resize-", dir=dst.parent) as tmp:
+        target = Path(tmp) / "scaled.png"
+        if magick:
+            geom = f"{width}x{height}!" if stretch else f"{width}x{height}^"
+            cmd = [magick, str(src.absolute()), "-resize", geom, "-gravity", "center", "-extent", f"{width}x{height}", str(target)]
+        else:
+            vf = (f"scale={width}:{height}" if stretch else
+                  f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}")
+            cmd = [ffmpeg, "-loglevel", "error", "-n", "-i", str(src.absolute()), "-vf", vf, "-frames:v", "1", str(target)]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0 and target.is_file() and target.stat().st_size <= MAX_IMAGE_BYTES:
+            data = target.read_bytes()
+            if data.startswith(b"\x89PNG\r\n\x1a\n"):
+                target.replace(dst)
+                return dst
     return None
 
 

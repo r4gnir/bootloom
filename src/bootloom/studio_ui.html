@@ -153,9 +153,16 @@
         <div class="cat-pane" id="cat-wallpaper">
           <div>
             <h2 class="cat-h">Wallpaper</h2>
-            <p class="cat-sub" id="currentWallpaper" role="status">Choose an image or use a built-in design.</p>
-            <div class="wall-transfer">
-              <span id="wallStatus" role="status"></span>
+            <div class="wall-head-row">
+              <p class="cat-sub" id="currentWallpaper" role="status" style="margin:0">Choose an image or use a built-in design.</p>
+              <button type="button" class="link-btn" id="btnResetSolid" hidden>Reset to solid</button>
+            </div>
+            <div class="upload-progress" id="wallUploadProgress" aria-live="polite">
+              <span class="spinner" aria-hidden="true"></span>
+              <div class="upload-meta">
+                <span id="wallStatus" role="status"></span>
+                <progress id="wallProgress" class="upload-meter" max="100" value="0" hidden></progress>
+              </div>
               <button type="button" id="cancelWall" class="link-btn" hidden>Cancel</button>
             </div>
           </div>
@@ -163,7 +170,7 @@
           <div id="dropzone">
             <button class="dropzone" id="btnChooseWall" type="button">
               <strong>Drop an image here</strong>
-              <span>PNG, JPEG or WebP · converted to PNG locally</span>
+              <span>PNG, JPEG or WebP · fast local upload (max 40 MB)</span>
               <span class="choose-image">Choose image</span>
             </button>
             <input type="file" id="fileUpload" accept=".png,.jpg,.jpeg,.webp" hidden>
@@ -347,7 +354,27 @@
 
           <details class="disclosure" id="secCustomIconsNote">
             <summary>Custom icon overrides</summary>
-            <div id="customIconsList" style="font-size:12.5px;color:var(--muted)"></div>
+            <div class="custom-icon-form">
+              <label class="sec-label" for="customIconClass" style="width:100%;margin:0">OS class (e.g. ubuntu, arch, windows)</label>
+              <input type="text" id="customIconClass" maxlength="41" list="customIconClasses" placeholder="ubuntu">
+              <datalist id="customIconClasses"></datalist>
+            </div>
+            <div id="iconDropzone">
+              <button class="dropzone" id="btnChooseIcon" type="button" style="padding:12px 14px">
+                <strong>Upload custom icon PNG</strong>
+                <span>8–512 px · max 1 MB (oversized images downscaled automatically)</span>
+              </button>
+              <input type="file" id="iconFileUpload" accept=".png,.jpg,.jpeg,.webp" hidden>
+            </div>
+            <div class="upload-progress" id="iconUploadProgress" aria-live="polite">
+              <span class="spinner" aria-hidden="true"></span>
+              <div class="upload-meta">
+                <span id="iconUploadStatus" role="status"></span>
+                <progress id="iconUploadBar" class="upload-meter" max="100" value="0" hidden></progress>
+              </div>
+              <button type="button" id="cancelIconUpload" class="link-btn" hidden>Cancel</button>
+            </div>
+            <div id="customIconsList" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
           </details>
 
           <div class="card card-pad" id="secLimineMarkers" style="display:none">
@@ -399,10 +426,11 @@
             <p class="cat-sub" id="limineSizeHint"></p>
           </div>
 
+          <div id="titleMigratedBanner"></div>
           <div class="field">
             <label for="f_title">Header title</label>
-            <input type="text" id="f_title" maxlength="80" aria-describedby="titleHint">
-            <div id="titleHint" class="cat-sub">Up to 80 characters. Avoid double quotes and backslashes.</div>
+            <input type="text" id="f_title" maxlength="14" aria-describedby="titleHint">
+            <div id="titleHint" class="cat-sub">Up to 14 characters: letters, digits, spaces, and - _ . :</div>
           </div>
 
           <div class="card card-pad" id="fontAdjustments">
@@ -498,9 +526,9 @@
           <div class="card card-pad">
             <div>
               <div class="setting-label"><label for="f_timeout">Boot delay (seconds)</label>
-                <button type="button" class="link-btn" id="keepTimeout" aria-label="Keep current boot delay">Keep current</button>
+                <button type="button" class="link-btn" id="keepTimeout" aria-label="Toggle keep current boot delay">Keep current</button>
               </div>
-              <input type="number" id="f_timeout" min="0" max="3600" step="1" required aria-describedby="timeoutHint timeoutWarn">
+              <input type="number" id="f_timeout" min="0" max="3600" step="1" placeholder="Keeping current system timeout" aria-describedby="timeoutHint timeoutWarn">
               <p class="cat-sub" id="timeoutHint"></p>
             </div>
             <div class="banner-warn" id="timeoutWarn" style="display:none">
@@ -519,9 +547,9 @@
             <div id="btrfsBanner"></div>
             <div class="field">
               <div class="setting-label"><label for="f_default_entry">Default boot entry</label>
-                <button type="button" class="link-btn" id="keepDefault" aria-label="Keep current default boot entry">Keep current</button>
+                <button type="button" class="link-btn" id="keepDefault" aria-label="Toggle keep current default boot entry">Keep current</button>
               </div>
-              <input type="text" id="f_default_entry" maxlength="80" placeholder="0" aria-describedby="defaultHint">
+              <input type="text" id="f_default_entry" maxlength="80" placeholder="keep (or 0, saved, entry title/id)" aria-describedby="defaultHint">
               <p class="cat-sub" id="defaultHint"></p>
             </div>
           </div>
@@ -687,6 +715,34 @@
 
       <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
         <div style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;gap:20px">
+          <section class="card card-pad" id="reviewCommands" hidden aria-labelledby="terminalHeading">
+            <h2 class="card-title" id="terminalHeading" tabindex="-1">Apply it in a terminal</h2>
+            <p>Open another terminal in the Bootloom folder. Keep a backup and bootable recovery media handy. Run each command separately.</p>
+            <div class="terminal-step">
+              <div><strong>1. Check the plan</strong><p>Stop if the loader, partition or paths look wrong.</p></div>
+              <div class="cmd-box">
+                <code class="mono" id="dryCmdText"></code>
+                <button type="button" class="btn soft sm" id="copyDryCmd" aria-label="Copy dry-run command" disabled>Copy</button>
+              </div>
+            </div>
+            <div id="reviewInstall" hidden>
+              <div class="terminal-step">
+                <div><strong>2. Install the saved design</strong><p>Continue only if the plan matches. Enter your administrator password in the terminal.</p></div>
+                <div class="cmd-box">
+                  <code class="mono" id="applyCmdText"></code>
+                  <button type="button" class="btn primary sm" id="copyApplyCmd" aria-label="Copy install command" disabled>Copy</button>
+                </div>
+              </div>
+              <div class="terminal-step">
+                <div><strong>3. Verify before rebooting</strong><p>Reboot only after the checks pass. If installation or verification fails, stay in Linux and open Help.</p></div>
+                <div class="cmd-box">
+                  <code class="mono" id="doctorCmdText"></code>
+                  <button type="button" class="btn soft sm" id="copyDoctorCmd" aria-label="Copy verification command" disabled>Copy</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section class="card" aria-label="Changes in plain words">
             <div class="card-head">
               <h2 class="card-title">Proposed changes</h2>
@@ -726,56 +782,172 @@
           </section>
         </aside>
       </div>
-
-      <section class="card card-pad" id="reviewCommands" hidden aria-labelledby="terminalHeading">
-        <h2 class="card-title" id="terminalHeading" tabindex="-1">Apply it in a terminal</h2>
-        <p>Open another terminal in the Bootloom folder. Keep a backup and bootable recovery media handy. Run each command separately.</p>
-        <div class="terminal-step">
-          <div><strong>1. Check the plan</strong><p>Stop if the loader, partition or paths look wrong.</p></div>
-          <div class="cmd-box">
-            <code class="mono" id="dryCmdText"></code>
-            <button type="button" class="btn soft sm" id="copyDryCmd" aria-label="Copy dry-run command" disabled>Copy</button>
-          </div>
-        </div>
-        <div id="reviewInstall" hidden>
-          <div class="terminal-step">
-            <div><strong>2. Install the saved design</strong><p>Continue only if the plan matches. Enter your administrator password in the terminal.</p></div>
-            <div class="cmd-box">
-              <code class="mono" id="applyCmdText"></code>
-              <button type="button" class="btn primary sm" id="copyApplyCmd" aria-label="Copy install command" disabled>Copy</button>
-            </div>
-          </div>
-          <div class="terminal-step">
-            <div><strong>3. Verify before rebooting</strong><p>Reboot only after the checks pass. If installation or verification fails, stay in Linux and open Help.</p></div>
-            <div class="cmd-box">
-              <code class="mono" id="doctorCmdText"></code>
-              <button type="button" class="btn soft sm" id="copyDoctorCmd" aria-label="Copy verification command" disabled>Copy</button>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   </section>
 
-  <!-- PAGE 5: HEALTH CHECK (DOCTOR) -->
-  <section class="page" id="page-health" aria-label="Health Check">
+  <!-- PAGE 5: HEALTH CHECK & HELP -->
+  <section class="page" id="page-health" aria-label="Help and Health Check">
     <div class="container">
-      <div style="max-width:760px">
-        <h1 class="hero">Health check</h1>
-        <details class="card card-pad">
-          <summary>How do I apply a saved theme?</summary>
-          <p>Save writes your local design and opens Review. You can return to Studio and keep editing. Saving to Themes only adds a library copy.</p>
-          <p>In Review, confirm the detected bootloader and read the safety checks. Choose <strong>View terminal steps</strong> for the commands to check the plan, install the saved theme and verify it before rebooting. Repeat these steps after editing an installed design.</p>
-          <p>If the plan is unavailable, check <code>./bootloom detect</code> in your project folder. A protected EFI partition may need an administrator to verify the target. Never run Studio as root. If installation fails, keep Linux running, preserve your backups and see <code>docs/BOOTLOADERS.md</code> in the source package.</p>
-        </details>
-        <details class="card card-pad">
-          <summary>What changes with Secure Boot?</summary>
-          <p>Keep your working boot path and recovery media. Bootloom cannot sign files or enroll keys. You can still preview, save and export themes.</p>
-          <p><strong>GRUB</strong> needs a trusted boot chain, including shim where required. Secure Boot can restrict external modules. <strong>rEFInd</strong> needs trusted EFI drivers and a trusted kernel or next loader.</p>
-          <p><strong>Limine</strong> can verify the exact configuration and theme files. A change could prevent booting. Bootloom blocks installation, reapplication and removal when Secure Boot is on or its state is unreadable.</p>
-        </details>
-        <p class="lead">Inspects your distribution, boot firmware, font names, and filesystem safety guards without needing root.</p>
+      <div style="max-width:860px">
+        <h1 class="hero">Help &amp; health check</h1>
+        <p class="lead">Step-by-step theme guides, full CLI command reference, limits, troubleshooting, and live read-only boot health diagnostics.</p>
       </div>
+
+      <section class="card card-pad" aria-labelledby="helpApplyHeading">
+        <h2 class="card-title" id="helpApplyHeading">How to apply a theme (step by step)</h2>
+        <div class="help-steps">
+          <div class="help-step">
+            <h3>Path A · Custom theme from Studio</h3>
+            <ol>
+              <li>Design in <strong>Studio</strong> (Wallpaper, Look, Icons, Fonts, Menu entries, Boot settings).</li>
+              <li>Click <strong>Save</strong> to write <code>theme.conf</code> locally — your boot menu is still untouched.</li>
+              <li>In <strong>Review</strong>, verify the detected bootloader and safety checks, then click <strong>View terminal steps</strong>.</li>
+              <li>In a terminal inside the Bootloom folder, run Step 1 (<code>--dry-run</code>; uses <code>sudo</code> if boot files are protected).</li>
+              <li>If the plan matches, run Step 2 (<code>__SUDO_CLI__ install --bootloader ...</code>).</li>
+              <li><strong>Before rebooting</strong>, run Step 3 (<code>__SUDO_CLI__ doctor --bootloader ...</code>) and confirm all checks pass.</li>
+            </ol>
+          </div>
+          <div class="help-step">
+            <h3>Path B · Prebuilt GRUB gallery (<code>bootloom-grub</code>)</h3>
+            <ol>
+              <li>Set up once as a normal user from <strong>Themes → Built-in → First time? Set up bootloom-grub</strong> (no sudo required).</li>
+              <li>Browse themes with <code>bootloom-grub list</code>.</li>
+              <li>Inspect the plan with <code>bootloom-grub &lt;theme&gt; --dry-run</code>.</li>
+              <li>Install with <code>bootloom-grub &lt;theme&gt;</code> (optional: <code>--resolution 4k</code> or <code>1080p</code>).</li>
+              <li><strong>Before rebooting</strong>, verify with <code>bootloom-grub doctor</code>.</li>
+              <li>After a successful reboot into your OS, run <code>bootloom-grub confirm</code> to clear the retained snapshot.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card-pad" id="helpRecoveryCard" aria-labelledby="helpRecoveryHeading">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+          <h2 class="card-title" id="helpRecoveryHeading">Recovery &amp; rollback commands</h2>
+          <div class="seg-row" role="group" aria-label="Installer used">
+            <button type="button" class="seg-btn" data-recover-mode="local" aria-pressed="true" style="flex:0 0 auto">Studio / local checkout</button>
+            <button type="button" class="seg-btn" data-recover-mode="gallery" aria-pressed="false" style="flex:0 0 auto">Prebuilt gallery (<code>bootloom-grub</code>)</button>
+          </div>
+        </div>
+        <p class="cat-sub" id="helpRecoverNote" style="margin:0">Use the same tool that installed your theme — Studio/local installs (<code>/etc/bootloom/grub-previous.zip</code>) and the standalone <code>bootloom-grub</code> gallery (<code>/etc/bootloom/gallery-backup</code>) keep separate backups and cannot undo each other.</p>
+        <div id="helpRecoverLocal" class="help-step" style="margin-top:4px">
+          <div class="terminal-step">
+            <div><strong>Preview previous GRUB backup</strong></div>
+            <div class="cmd-box">
+              <code class="mono" id="helpRecoverDryCmd">__SUDO_CLI__ recover --dry-run</code>
+              <button type="button" class="btn soft sm" id="copyHelpRecoverDry">Copy</button>
+            </div>
+          </div>
+          <div class="terminal-step">
+            <div><strong>Restore previous GRUB theme</strong></div>
+            <div class="cmd-box">
+              <code class="mono" id="helpRecoverCmd">__SUDO_CLI__ recover</code>
+              <button type="button" class="btn soft sm" id="copyHelpRecover">Copy</button>
+            </div>
+          </div>
+          <div class="terminal-step">
+            <div><strong>Preview removing Bootloom (return to OS default)</strong></div>
+            <div class="cmd-box">
+              <code class="mono" id="helpUninstallDryCmd">__SUDO_CLI__ uninstall --dry-run</code>
+              <button type="button" class="btn soft sm" id="copyHelpUninstallDry">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div id="helpRecoverGallery" class="help-step" style="margin-top:4px" hidden>
+          <div class="terminal-step">
+            <div><strong>Preview gallery rollback</strong></div>
+            <div class="cmd-box">
+              <code class="mono" id="helpGalleryRecoverDryCmd">bootloom-grub recover --dry-run</code>
+              <button type="button" class="btn soft sm" id="copyHelpGalleryRecoverDry">Copy</button>
+            </div>
+          </div>
+          <div class="terminal-step">
+            <div><strong>Restore previous gallery theme</strong></div>
+            <div class="cmd-box">
+              <code class="mono" id="helpGalleryRecoverCmd">bootloom-grub recover</code>
+              <button type="button" class="btn soft sm" id="copyHelpGalleryRecover">Copy</button>
+            </div>
+          </div>
+          <div class="terminal-step">
+            <div><strong>Preview gallery uninstall</strong></div>
+            <div class="cmd-box">
+              <code class="mono" id="helpGalleryUninstallDryCmd">bootloom-grub uninstall --dry-run</code>
+              <button type="button" class="btn soft sm" id="copyHelpGalleryUninstallDry">Copy</button>
+            </div>
+          </div>
+        </div>
+        <p class="cat-sub" style="margin:6px 0 0">Always run the <code>--dry-run</code> command first and verify the restored menu with <code>__SUDO_CLI__ doctor --bootloader grub</code> (or <code>bootloom-grub doctor</code>) before rebooting.</p>
+      </section>
+
+      <section class="card card-pad" aria-labelledby="helpCmdHeading">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+          <h2 class="card-title" id="helpCmdHeading">Command reference</h2>
+          <input type="search" id="helpCmdSearch" placeholder="Filter commands…" aria-label="Filter Bootloom commands" style="max-width:260px;min-height:36px">
+        </div>
+        <div class="help-table-wrap">
+          <table class="help-table" id="helpCmdTable">
+            <thead><tr><th>Command</th><th>What it does</th><th>Needs sudo?</th></tr></thead>
+            <tbody>
+              <tr><td><code>./bootloom detect</code></td><td>Show firmware (UEFI/BIOS), ESPs, active bootloader, and candidate evidence. Add <code>--json</code> for machine output.</td><td>No</td></tr>
+              <tr><td><code>./bootloom studio</code></td><td>Start the local loopback web customizer UI (<code>--port N</code>, <code>--no-open</code>, <code>--conf FILE</code>).</td><td>Never</td></tr>
+              <tr><td><code>./bootloom theme list</code></td><td>List all 30 built-in GRUB themes (add <code>--github</code> for standalone commands).</td><td>No</td></tr>
+              <tr><td><code>./bootloom theme install &lt;slug|url&gt;</code></td><td>Install a built-in GRUB theme offline or from a GitHub folder URL (<code>--dry-run</code>, <code>--resolution</code>).</td><td>Yes (live)</td></tr>
+              <tr><td><code>./bootloom init</code></td><td>Create <code>theme.conf</code> interactively or with <code>--defaults</code> / <code>--preset &lt;name&gt;</code> / <code>--force</code>.</td><td>No</td></tr>
+              <tr><td><code>./bootloom presets</code></td><td>List all 14 curated starter theme packs.</td><td>No</td></tr>
+              <tr><td><code>./bootloom preview</code></td><td>Render <code>preview.png</code> (or boot real GRUB2 via <code>--qemu</code>). Supports <code>--bootloader</code>, <code>--scale</code>, <code>--select</code>.</td><td>No</td></tr>
+              <tr><td><code>./bootloom build</code></td><td>Compile theme assets into <code>./build/bootloom</code> without touching bootloader files.</td><td>No</td></tr>
+              <tr><td><code>./bootloom install</code></td><td>Build and install the saved theme into GRUB2, rEFInd, or Limine (<code>--dry-run</code>, <code>--lock</code>, <code>--allow-zero-timeout</code>).</td><td>Yes (live)</td></tr>
+              <tr><td><code>./bootloom recover</code></td><td>Restore the GRUB snapshot saved by the last local install (always inspect <code>--dry-run</code> first).</td><td>Yes</td></tr>
+              <tr><td><code>./bootloom apply</code></td><td>Regenerate <code>grub.cfg</code> or re-apply an EFI theme after editing system settings.</td><td>Yes (live)</td></tr>
+              <tr><td><code>./bootloom icons list|browse|get</code></td><td>List bundled/local icon packs, browse GitHub repos, or download a pack safely.</td><td>No</td></tr>
+              <tr><td><code>./bootloom wallpapers list|browse|get</code></td><td>List the 117 built-in wallpapers, search GitHub wallpaper repos, or download images.</td><td>No</td></tr>
+              <tr><td><code>./bootloom export [out]</code></td><td>Package appearance, cover preview, wallpaper, fonts, and custom icons as <code>.bootloom</code> or <code>.zip</code>.</td><td>No</td></tr>
+              <tr><td><code>./bootloom import &lt;file&gt;</code></td><td>Safely inspect, validate, and extract a <code>.bootloom</code> or <code>.zip</code> theme (<code>--dir</code>, <code>--save</code>).</td><td>No</td></tr>
+              <tr><td><code>./bootloom password</code></td><td>Set or remove (<code>--remove</code>) a GRUB2 password protecting <code>e</code> and <code>c</code> without blocking boot.</td><td>Yes</td></tr>
+              <tr><td><code>./bootloom uninstall</code></td><td>Remove Bootloom files and restore bootloader config (<code>--dry-run</code> first recommended).</td><td>Yes (live)</td></tr>
+              <tr><td><code>./bootloom doctor</code></td><td>Check conflicts, mounts, fonts, <code>grub-script-check</code>, BLS kernels, theme order, and recovery state.</td><td>Optional*</td></tr>
+              <tr><td><code>./bootloom fonts</code></td><td>List all 18 bundled font families and licenses.</td><td>No</td></tr>
+              <tr><td><code>bootloom-grub list|&lt;slug&gt;|doctor|confirm|recover|uninstall</code></td><td>Standalone prebuilt GRUB gallery installer shortcut in <code>~/.local/bin</code> (no Python required).</td><td>Install/etc.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cat-sub" style="margin-top:8px">*Running <code>./bootloom doctor</code> with <code>sudo</code> lets it verify root-only <code>/etc/bootloom</code> and protected <code>grub.cfg</code> files.</p>
+      </section>
+
+      <details class="card card-pad">
+        <summary><strong>Supported bootloaders, limits &amp; key paths</strong></summary>
+        <div class="help-ref-grid">
+          <div class="help-ref-card">
+            <strong>Supported bootloaders</strong>
+            GRUB 2 (<code>/boot/grub/grub.cfg</code> or <code>/boot/grub2/grub.cfg</code>), rEFInd (ESP <code>refind.conf</code>), Limine v8+ (blocked when Secure Boot is on or unknown). Unsupported loaders are detected and never modified.
+          </div>
+          <div class="help-ref-card">
+            <strong>Safety &amp; input limits</strong>
+            Header title: max <strong>14 chars</strong> (<code>A–Z a–z 0–9</code>, space, <code>- _ . :</code>).<br>
+            Wallpaper uploads: PNG/JPEG/WebP, max <strong>40 MB</strong>.<br>
+            Custom icons: PNG <strong>8–512 px</strong>, max <strong>1 MB</strong>.<br>
+            Theme bundles: max <strong>128 MB</strong> uncompressed, no scripts or symlinks.
+          </div>
+          <div class="help-ref-card">
+            <strong>Key paths</strong>
+            Local draft: <code>./theme.conf</code><br>
+            Local library: <code>~/.local/share/bootloom/themes/</code><br>
+            GRUB state/backups: <code>/etc/bootloom/</code> (root-only)<br>
+            GRUB theme: <code>/boot/grub/themes/bootloom/</code> (Fedora/SUSE: <code>/boot/grub2/</code>)
+          </div>
+          <div class="help-ref-card">
+            <strong>Timeout &amp; default entry</strong>
+            Use <strong>Keep current</strong> (<code>timeout = keep</code>, <code>default_entry = keep</code>) to leave your distro settings untouched. Setting <code>0</code> for timeout boots immediately and requires confirmation.
+          </div>
+        </div>
+      </details>
+
+      <details class="card card-pad">
+        <summary><strong>Secure Boot &amp; common troubleshooting</strong></summary>
+        <p>Keep your working boot path and recovery media. Bootloom cannot sign files or enroll keys. You can still preview, save and export themes.</p>
+        <p><strong>GRUB</strong> needs a trusted boot chain, including shim where required. <strong>rEFInd</strong> needs trusted EFI drivers. <strong>Limine</strong> blocks installation, updates, and removal when Secure Boot is on or unreadable.</p>
+        <p><strong>Conflicting GRUB installer detected:</strong> Disable any legacy theme installer with its original uninstaller before installing Bootloom. <strong><code>/etc/bootloom</code> unreadable in Studio:</strong> Never run Studio with <code>sudo</code>; run <code>__SUDO_CLI__ doctor</code> in a terminal instead. <strong>Port already in use:</strong> Omit <code>--port</code> when launching Studio. <strong>GitHub rate limit:</strong> Wait a few minutes before browsing online repos again.</p>
+      </details>
 
       <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
         <section class="card" style="flex:1 1 620px;min-width:0">
@@ -884,6 +1056,7 @@
             <div class="field"><label for="expThemeVersion">Version</label><input type="text" id="expThemeVersion" value="1.0.0"></div>
             <div class="field"><label for="expThemeLicense">License</label><input type="text" id="expThemeLicense" value="Unspecified"></div>
             <div class="field export-compact-desc"><label for="expThemeDesc">Description</label><input type="text" id="expThemeDesc" placeholder="Short summary shown in Themes viewer &amp; bundles"></div>
+            <span class="field-error" id="expThemeMetaError" role="alert" style="grid-column:1 / -1"></span>
           </div>
 
           <div class="export-compact-actions">
