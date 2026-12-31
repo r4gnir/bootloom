@@ -6,7 +6,7 @@
   "fonts/MANIFEST.tsv": "fdf53b81d54fde2caf4890e1aab81bcf5a6b4a4ab25e2c88d2c5bf72cf3d92d7",
   "helpers/bootloom-patch": "e53a12ac29ced87f3ff99c4c4b50a65600df0b373f5b61b41f91eeae15eed451",
   "iconpacks/MANIFEST.tsv": "39f3a60e9eca22cbbe4887276c0e6160e86b8bf1d8bc95331c4aa78be15663b0",
-  "src/bootloom/__init__.py": "60a4f4c9e5b2b2a569e5e1d7013ea734a353ec7a183f8188590dd5421e9ffece",
+  "src/bootloom/__init__.py": "4037ae926b10bd0e323d45b834528f79b76b2a64e50a5177aa6193ef67c2bb82",
   "src/bootloom/artwork.py": "7ba31ab9cb06e1fbe96002519e67ca8551ba2fdc8d995d2b615078efd060b336",
   "src/bootloom/bootloaders/__init__.py": "b4a5496475e223842780a7efa566a43977ddf5ca4c0645e651bd5052cd99027a",
   "src/bootloom/bootloaders/grub.py": "f31b395c8e429d44554a45f2438bac18f864defaf464e5bd07b37667656a28a4",
