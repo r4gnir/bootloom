@@ -1872,13 +1872,13 @@ let themeFilter = "all";
 let themeSearch = "";
 let selectedThemeSlug = "";
 let installOption = "";
-const GRUB_SETUP = "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://raw.githubusercontent.com/r4gnir/bootloom/faec321cc4469d3b842a5f3c69245179762c14f4/packaging/setup-grub.sh -o \"$f\"; echo \"493274aa1275c95bdf1bf7b989461b3797c99af8c29adbd3a9e889d194eb29c8  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom-setup";
+const GRUB_SETUP = "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://raw.githubusercontent.com/r4gnir/bootloom/01b8a5cc42f01b3ae3a479dac04828380dcf708b/packaging/setup-grub.sh -o \"$f\"; echo \"16e2c20620f1d63df1de814707257f1c53cd206560b9e82c700cce25ce8ee5c9  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom-setup";
 
 function githubThemeCommand(item) {
   if (!item.builtin || item.bootloader !== "grub" || !item.install_command) return "";
   // Keep the release URL pinned even when Studio is serving older theme metadata.
   if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.slug)) return "";
-  return "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o \"$f\"; echo \"84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom " + item.slug;
+  return "sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v \"$t\" >/dev/null || { echo \"Install $t and retry\" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap \"rm -f $f\" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh -o \"$f\"; echo \"bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a  $f\" | sha256sum -c -; sh \"$f\" \"$@\"' bootloom " + item.slug;
 }
 
 function installRow(id, command, label, primary = false) {

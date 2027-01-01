@@ -182,7 +182,7 @@ def exercise_setup(scratch, source, slugs):
     assert "No boot files changed" in status and "export PATH" in status
     assert before == snapshot(case)
     assert execute(case, source, "list", uid="1000").splitlines() == slugs
-    cached = source.home / ".local/lib/bootloom-grub/grub-v2.sh"
+    cached = source.home / ".local/lib/bootloom-grub" / (github.GRUB_RELEASE.rsplit("/", 1)[1] + ".sh")
     verified = cached.read_bytes()
     assert hashlib.sha256(verified).hexdigest() == github.LAUNCHER_SHA256
     cached.write_bytes(b"exit 0\n")

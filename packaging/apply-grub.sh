@@ -102,7 +102,7 @@ if [ -e "$backup" ]; then verify_snapshot "$backup"; fi
 if [ -e "$awaiting" ] && [ ! -d "$backup" ]; then fail "Recovery snapshot missing. Restore the backup before making changes."; fi
 if [ -d "$state" ]; then
     old=yes
-    [ -f "$state/verified" ] && [ ! -L "$state/verified" ] || fail "Missing v2 checksums. For v1, back up your settings and follow the migration guide."
+    [ -f "$state/verified" ] && [ ! -L "$state/verified" ] || fail "Missing v2+ gallery checksums. For v1, back up your settings and follow the migration guide."
     for record in original current helper files selection boot; do
         [ -f "$state/$record" ] && [ -s "$state/$record" ] && [ ! -L "$state/$record" ] ||
             fail "Missing or invalid $record in $state. Inspect recovery backups."

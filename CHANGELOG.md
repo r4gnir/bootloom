@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## Bootloom v3 (`grub-v3` / `3.0.0`)
+
+- Align application version (`3.0.0`), GitHub release title (**Bootloom v3**), and prebuilt gallery tag (`grub-v3`). **Bootloom v2** (`grub-v2`) and **Bootloom v1** (`grub-v1`) remain immutable and archived.
+- Refresh cover previews (`themes/*/preview.png`) for the 6 themes whose titles were shortened to ≤14 characters (`dialtone`, `familiar`, `faultline`, `quiet-frequency`, `redshift`, `root`).
+- Ship the `/boot`-prefixed BLS kernel path fix (single-partition Fedora Cloud `btrfs`) and pure-`awk` standalone shell guards (`tail` removed; `basename` checked in `get.sh.in`) in the prebuilt `grub-v3` installer.
+- Allow `setup-grub.sh` to atomically upgrade an unmodified verified `grub-v2` `~/.local/bin/bootloom-grub` wrapper while preserving `~/.local/lib/bootloom-grub/grub-v2.sh` for offline v2 recovery.
+- Add CI guardrails enforcing version-to-tag alignment, `SYSTEM_TOOLS` parity in `packaging/*.sh`, dynamic `SOURCES.txt` tags in `build_grub_release.py`, and Studio/docs pin consistency.
+
+## Bootloom v2 (`grub-v2`)
 
 - Require a detected GRUB validator, guard default entries during hide operations, stage replacements and track each backend separately. Immediate boot requires an explicit decision.
 - Open read-only Review after Save. Show the saved path and separate terminal steps for checking, installing and verifying a design. Keep more recent edits in Studio.
@@ -17,4 +25,4 @@
 - Warn about long GRUB entry titles in Review and show the exact Limine settings generated from the selected wallpaper.
 - Check inherited GRUB saved defaults before installation and regeneration on filesystems with restricted GRUB environment writes.
 
-The application now reports 2.0.0 to align with the **Bootloom v2** GitHub release (the immutable `grub-v2` tag and download URLs are unchanged). This branch has no new release tag yet.
+The immutable `grub-v2` and `grub-v1` tags and download URLs remain unchanged for existing installations.

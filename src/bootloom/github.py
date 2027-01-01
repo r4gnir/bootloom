@@ -9,11 +9,11 @@ import urllib.request
 
 from . import __version__, artwork, bundles
 
-GRUB_RELEASE = "https://github.com/r4gnir/bootloom/releases/download/grub-v2"
-LAUNCHER_SHA256 = "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b"
+GRUB_RELEASE = "https://github.com/r4gnir/bootloom/releases/download/grub-v3"
+LAUNCHER_SHA256 = "bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a"
 # Keep setup addressable before merge and stable if the default branch changes.
-SETUP_COMMIT = "faec321cc4469d3b842a5f3c69245179762c14f4"
-SETUP_SHA256 = "493274aa1275c95bdf1bf7b989461b3797c99af8c29adbd3a9e889d194eb29c8"
+SETUP_COMMIT = "01b8a5cc42f01b3ae3a479dac04828380dcf708b"
+SETUP_SHA256 = "16e2c20620f1d63df1de814707257f1c53cd206560b9e82c700cce25ce8ee5c9"
 GALLERY = "https://github.com/r4gnir/bootloom/tree/main/themes/"
 RAW = "https://raw.githubusercontent.com/r4gnir/bootloom/main/"
 

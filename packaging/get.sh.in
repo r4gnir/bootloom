@@ -39,7 +39,7 @@ BOOTLOOM_CHECKSUMS
         esac
         shift
     done
-    for tool in id mktemp sha256sum cmp cp chmod mkdir mv rm grep sed sort tr find cat tar gzip sync dirname od awk stat flock; do
+    for tool in id mktemp sha256sum cmp cp chmod mkdir mv rm grep sed sort tr find cat tar gzip sync dirname basename od awk stat flock; do
         command -v "$tool" >/dev/null || fail "Missing $tool. Install the corresponding Linux system utility and retry."
     done
     PATH="$PATH:/usr/sbin:/sbin"

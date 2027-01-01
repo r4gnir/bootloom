@@ -4,19 +4,19 @@ set -eu
 umask 077
 fail() { printf 'Bootloom: %s\n' "$*" >&2; exit 1; }
 
-for tool in id stat mkdir mktemp curl sha256sum chmod ln cmp cp cat rm; do
+for tool in id stat mkdir mktemp curl sha256sum chmod ln mv cmp cp cat rm; do
     command -v "$tool" >/dev/null || fail "Missing $tool. Install it with your distribution's package manager."
 done
 uid=$(id -u)
 [ "$uid" != 0 ] || fail "Run setup as your normal user without sudo."
 case ${HOME:-} in /*) ;; *) fail "Set HOME to your absolute home directory." ;; esac
 
-digest=84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b
-url=https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh
+digest=bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a
+url=https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh
 bin=$HOME/.local/bin
 lib=$HOME/.local/lib/bootloom-grub
 command_path=$bin/bootloom-grub
-payload=$lib/grub-v2.sh
+payload=$lib/grub-v3.sh
 existing=$(command -v bootloom-grub || :)
 [ -z "$existing" ] || [ "$existing" = "$command_path" ] ||
     fail "Another bootloom-grub is on PATH at $existing. Resolve the conflict before setup."
@@ -56,7 +56,7 @@ for tool in mktemp sha256sum cp rm; do
     command -v "$tool" >/dev/null || fail "Missing $tool. Install it and retry."
 done
 case ${HOME:-} in /*) ;; *) fail "Set HOME to your absolute home directory." ;; esac
-src=$HOME/.local/lib/bootloom-grub/grub-v2.sh
+src=$HOME/.local/lib/bootloom-grub/grub-v3.sh
 [ -f "$src" ] && [ ! -L "$src" ] || fail "Missing or unsafe $src. Inspect it and run setup again."
 tmp=$(mktemp -d /tmp/bootloom-grub.XXXXXXXX) || fail "Check permissions and free space in /tmp."
 trap 'rm -rf -- "$tmp"' EXIT
@@ -74,24 +74,34 @@ check_existing() {
         [ "$(stat -c %a -- "$1")" = "$2" ] ||
         fail "Refusing to overwrite $1. Inspect it and move it aside before retrying."
 }
+v2_wrapper_digest=5bf52ac52e0cf06079b4aa69e545d5d3f36330574e92fd0106202b39fc2e0268
+upgrade_v2=no
 if [ -e "$command_path" ] || [ -L "$command_path" ]; then
     check_existing "$command_path" 700
-    cmp -s "$stage/bootloom-grub" "$command_path" ||
+    if cmp -s "$stage/bootloom-grub" "$command_path"; then
+        :
+    elif printf '%s  %s\n' "$v2_wrapper_digest" "$command_path" | sha256sum -c - >/dev/null 2>&1; then
+        upgrade_v2=yes
+    else
         fail "Existing $command_path differs. Inspect it and move it aside before retrying."
+    fi
 fi
 if [ -e "$payload" ] || [ -L "$payload" ]; then
     check_existing "$payload" 600
     cp -- "$payload" "$download/get.sh"
 else
     curl -qfsSL --proto =https --retry 2 --max-time 90 --max-filesize 1048576 "$url" -o "$download/get.sh" ||
-        fail "Cannot download grub-v2. Check GitHub access and free space, then retry."
+        fail "Cannot download grub-v3. Check GitHub access and free space, then retry."
 fi
 (cd "$download" && printf '%s  get.sh\n' "$digest" | sha256sum -c - >/dev/null) ||
     fail "Installer checksum mismatch. Inspect $payload if present and repeat setup from the official gallery."
 if [ ! -e "$payload" ]; then
     ln -T -- "$download/get.sh" "$payload" || fail "Cannot safely install $payload. Inspect it before retrying."
 fi
-if [ ! -e "$command_path" ]; then
+if [ "$upgrade_v2" = yes ]; then
+    mv -f -- "$stage/bootloom-grub" "$command_path" || fail "Cannot safely upgrade $command_path. Inspect it before retrying."
+    echo "Upgraded bootloom-grub from grub-v2 to grub-v3 (kept grub-v2.sh for offline recovery)."
+elif [ ! -e "$command_path" ]; then
     ln -T -- "$stage/bootloom-grub" "$command_path" || fail "Cannot safely install $command_path. Inspect it before retrying."
 fi
 echo "Bootloom GRUB is ready. No boot files changed."

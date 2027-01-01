@@ -43,7 +43,7 @@ Choose a design in the [gallery](../themes/README.md) or in **Studio → Themes 
 
 ### From any directory
 
-Use the [prebuilt release](https://github.com/r4gnir/bootloom/releases/tag/grub-v2) from a Linux terminal as your usual user. It requires curl, a POSIX shell, standard GNU/Linux tools including tar, gzip, awk, flock and sha256sum, and your distribution’s GRUB tools. You can install without Python, Git, GitHub CLI, `grub-mkfont` or a GitHub account.
+Use the [prebuilt release](https://github.com/r4gnir/bootloom/releases/tag/grub-v3) from a Linux terminal as your usual user. It requires curl, a POSIX shell, standard GNU/Linux tools including tar, gzip, awk, flock and sha256sum, and your distribution’s GRUB tools. You can install without Python, Git, GitHub CLI, `grub-mkfont` or a GitHub account.
 
 [Set up bootloom-grub once](../themes/README.md#one-time-setup) or expand **First time? Set up bootloom-grub** in Studio. Copy the setup command and run it as your usual user. It checks the setup script and the release installer before installing the shortcut. It never asks for sudo or changes your shell configuration.
 
@@ -62,7 +62,7 @@ bootloom-grub sundial
 <summary>Install directly with curl without setup</summary>
 
 ```sh
-sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom sundial
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh -o "$f"; echo "bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a  $f" | sha256sum -c -; sh "$f" "$@"' bootloom sundial
 ```
 
 </details>
@@ -84,13 +84,13 @@ bootloom-grub uninstall --dry-run
 <summary>Check or preview removal directly with curl</summary>
 
 ```sh
-sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom doctor
-sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom uninstall --dry-run
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh -o "$f"; echo "bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a  $f" | sha256sum -c -; sh "$f" "$@"' bootloom doctor
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh -o "$f"; echo "bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a  $f" | sha256sum -c -; sh "$f" "$@"' bootloom uninstall --dry-run
 ```
 
 </details>
 
-**Removing the shortcut** is separate from removing a theme. Keep the launcher through recovery and boot confirmation. To remove the shortcut afterward, remove only `~/.local/bin/bootloom-grub` and `~/.local/lib/bootloom-grub/grub-v2.sh` after checking the paths. This leaves boot files and backup data alone.
+**Removing the shortcut** is separate from removing a theme. Keep the launcher through recovery and boot confirmation. To remove the shortcut afterward, remove only `~/.local/bin/bootloom-grub` and `~/.local/lib/bootloom-grub/grub-v3.sh` (plus `grub-v2.sh` if upgrading from v2 and recovery is confirmed) after checking the paths. This leaves boot files and backup data alone.
 
 **Earlier installations** need the installer that owns the current settings. For grub-v1, read the [migration precautions](../packaging/README.md#migration) first. If you used the previous Python-based GitHub command, replace the theme name in that original command with `uninstall --dry-run`, then `uninstall`. For checkout installations use `./bootloom uninstall` from that checkout. Back up any local edits before switching.
 
@@ -106,16 +106,16 @@ sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null ||
 In a private directory, save a verified copy for offline checks or recovery. Inspect it before running it. Keep this version for the life of the installation.
 
 ```sh
-curl -qfsSL --proto =https https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o bootloom-grub-v2.sh && echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  bootloom-grub-v2.sh" | sha256sum -c -
+curl -qfsSL --proto =https https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh -o bootloom-grub-v3.sh && echo "bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a  bootloom-grub-v3.sh" | sha256sum -c -
 ```
 
 Continue only if verification reports `OK`. Run each action separately when needed.
 
 ```sh
-sh bootloom-grub-v2.sh list
-sh bootloom-grub-v2.sh sundial --dry-run
-sh bootloom-grub-v2.sh doctor
-sh bootloom-grub-v2.sh recover --dry-run
+sh bootloom-grub-v3.sh list
+sh bootloom-grub-v3.sh sundial --dry-run
+sh bootloom-grub-v3.sh doctor
+sh bootloom-grub-v3.sh recover --dry-run
 ```
 
 ### From an existing Bootloom checkout
