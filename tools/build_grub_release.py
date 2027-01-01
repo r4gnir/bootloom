@@ -54,13 +54,14 @@ def render(job):
             target = work / "notices" / file
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes((ROOT / file).read_bytes())
+        tag = github.GRUB_RELEASE.rsplit("/", 1)[1]
         (work / "notices/SOURCES.txt").write_text(
             "Bootloom GRUB theme " + slug + " at " + size + "\n"
             "Fonts subset and renamed for GRUB PF2. Icons resized for this menu.\n"
             "Source, original artwork, icon sources and build instructions:\n"
-            "https://github.com/r4gnir/bootloom/tree/grub-v2/iconpacks/sources\n"
-            "https://github.com/r4gnir/bootloom/tree/grub-v2/tools\n"
-            "https://github.com/r4gnir/bootloom/tree/grub-v2/fonts\n", encoding="utf-8")
+            f"https://github.com/r4gnir/bootloom/tree/{tag}/iconpacks/sources\n"
+            f"https://github.com/r4gnir/bootloom/tree/{tag}/tools\n"
+            f"https://github.com/r4gnir/bootloom/tree/{tag}/fonts\n", encoding="utf-8")
         files = sorted(p for p in work.rglob("*") if p.is_file())
         sums = work / "FILES.sha256"
         sums.write_text("".join(f"{digest(p)}  {p.relative_to(work)}\n" for p in files), encoding="utf-8")

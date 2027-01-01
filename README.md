@@ -56,7 +56,7 @@ bootloom-grub lunar-lounge
 <summary>Install directly with curl without setup</summary>
 
 ```sh
-sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v2/get.sh -o "$f"; echo "84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b  $f" | sha256sum -c -; sh "$f" "$@"' bootloom lunar-lounge
+sh -c 'set -eu; for t in curl mktemp sha256sum; do command -v "$t" >/dev/null || { echo "Install $t and retry" >&2; exit 1; }; done; f=$(mktemp /tmp/bootloom.XXXXXXXX); trap "rm -f $f" EXIT; curl -qfsSL --proto =https --retry 2 --max-time 90 https://github.com/r4gnir/bootloom/releases/download/grub-v3/get.sh -o "$f"; echo "bdcb2226e04661ca13de0bd43b302a1fd6ec44dabeff282a5b819ca875ce799a  $f" | sha256sum -c -; sh "$f" "$@"' bootloom lunar-lounge
 ```
 
 </details>

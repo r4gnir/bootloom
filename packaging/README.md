@@ -1,11 +1,11 @@
 # Prebuilt GRUB themes
 
-[Choose a theme](../themes/README.md) or open **Studio → Themes → Built-in**. Both paths use the same [grub-v2 installer](https://github.com/r4gnir/bootloom/releases/tag/grub-v2). Trust the source of the command. A checksum cannot protect someone who copies a malicious replacement command.
+[Choose a theme](../themes/README.md) or open **Studio → Themes → Built-in**. Both paths use the same [grub-v3 installer](https://github.com/r4gnir/bootloom/releases/tag/grub-v3). Trust the source of the command. A checksum cannot protect someone who copies a malicious replacement command.
 
-- **One-time setup** downloads a [commit-pinned setup script](setup-grub.sh) and verifies its SHA-256 digest before execution. The script verifies the release installer, saves it under `~/.local/lib/bootloom-grub/grub-v2.sh` and installs `~/.local/bin/bootloom-grub`. It requires a normal user account, checks for conflicts and never edits your profile. On every run the shortcut verifies a private copy of the saved installer before executing it. Keep both files under your control. Someone who can rewrite the shortcut can also replace its digest.
+- **One-time setup** downloads a [commit-pinned setup script](setup-grub.sh) and verifies its SHA-256 digest before execution. The script verifies the release installer, saves it under `~/.local/lib/bootloom-grub/grub-v3.sh` and installs `~/.local/bin/bootloom-grub`. It requires a normal user account, checks for conflicts and never edits your profile. An unmodified verified `grub-v2` wrapper is upgraded atomically while keeping `grub-v2.sh` for offline v2 recovery. On every run the shortcut verifies a private copy of the saved installer before executing it. Keep both files under your control. Someone who can rewrite the shortcut can also replace its digest.
 - **Install directly with curl** downloads the installer to a temporary file on each run. The command checks curl's exit status and the digest pinned in the gallery before executing the file. No shortcut is installed.
 
-The launcher downloads one archive, checks its embedded digest, copies it to a private directory, verifies it again and checks the extracted files. Each package contains the rendered design, PF2 font subsets with new family names, a shell helper, and applicable notices. The [release manifest](grub-v2.sha256) records the package hashes. The launcher needs no Python, font compiler, Git, GitHub CLI or login.
+The launcher downloads one archive, checks its embedded digest, copies it to a private directory, verifies it again and checks the extracted files. Each package contains the rendered design, PF2 font subsets with new family names, a shell helper, and applicable notices. The [release manifest](grub-v3.sha256) records the package hashes. The launcher needs no Python, font compiler, Git, GitHub CLI or login.
 
 ## Before changing GRUB
 
@@ -34,13 +34,13 @@ Bootloom does not install boot code, change partitions or enroll firmware keys. 
 | `gallery-backup` | Snapshot retained after success. Switching again before confirmation preserves the earlier recovery point. |
 | `gallery-awaiting` | Linux boot ID from the latest change. Confirmation needs a different boot ID and your acknowledgement. The boot ID alone cannot tell which OS entry was used. |
 
-With the shortcut, inspect `bootloom-grub recover --dry-run` and use `bootloom-grub recover` only after reviewing the proposed restoration. These actions can run offline. For a verified local launcher saved as `bootloom-grub-v2.sh`, inspect the recovery plan first.
+With the shortcut, inspect `bootloom-grub recover --dry-run` and use `bootloom-grub recover` only after reviewing the proposed restoration. These actions can run offline. For a verified local launcher saved as `bootloom-grub-v3.sh`, inspect the recovery plan first.
 
 ```sh
-sh bootloom-grub-v2.sh recover --dry-run
+sh bootloom-grub-v3.sh recover --dry-run
 ```
 
-If the target and files are correct, save any newer edits separately and run `sh bootloom-grub-v2.sh recover`. Recovery verifies the snapshot and restores the saved files directly, including the previous menu. It prioritizes an interrupted transaction over the retained snapshot. It can overwrite intervening changes. Check for later kernel updates and confirm the referenced files are still present. Verify the result with your GRUB script checker and inspect the boot entries. A successful recovery retires the restored snapshot.
+If the target and files are correct, save any newer edits separately and run `sh bootloom-grub-v3.sh recover`. Recovery verifies the snapshot and restores the saved files directly, including the previous menu. It prioritizes an interrupted transaction over the retained snapshot. It can overwrite intervening changes. Check for later kernel updates and confirm the referenced files are still present. Verify the result with your GRUB script checker and inspect the boot entries. A successful recovery retires the restored snapshot.
 
 If verification fails or the system cannot start, use trusted recovery media and mount the correct root and boot filesystems. Preserve the snapshot and its `inventory` for inspection. Compare the copies in `data/` with independent backups before manual repair. Get help from a distribution administrator if the target or files are unclear. Checksums detect corruption and accidental edits. Someone with root access can replace both the files and checksums.
 
@@ -55,16 +55,16 @@ Do not mix installers. Use the owning checkout or Python installer for older Pyt
 Build with Python 3.9+ and the GRUB font compiler. The isolated tests use bubblewrap with user namespaces, BusyBox httpd, util-linux script and a Debian/Ubuntu-style GRUB generator and checker. The generator sees simulated devices and OS entries. The checkout, real boot files and host credentials stay outside the test filesystem.
 
 ```sh
-python3 tools/build_grub_release.py --out build/packages-v2 --jobs 4
-python3 tools/test_prebuilt_grub.py --dir build/packages-v2 --jobs 3
+python3 tools/build_grub_release.py --out build/packages-v3 --jobs 4
+python3 tools/test_prebuilt_grub.py --dir build/packages-v3 --jobs 3
 ```
 
 To prepare a new release, choose a fresh version in the release URL, package source notices and documentation. Generate the launcher with `tools/assemble_grub_installer.py --github`, update the release URL, payload name and digest in `packaging/setup-grub.sh`, then commit that script. Set `SETUP_COMMIT` and `SETUP_SHA256` in `src/bootloom/github.py` to the full commit ID and script digest. Retain that commit in the merged history. Refresh the gallery, Studio fallback and checkout manifest before committing the release source.
 
 ```sh
-python3 tools/update_grub_gallery.py --dir build/packages-v2
+python3 tools/update_grub_gallery.py --dir build/packages-v3
 python3 tools/index_installer.py
-sh -n build/grub-v2/get.sh
+sh -n build/grub-v3/get.sh
 python3 -m unittest discover -s tests
 ```
 

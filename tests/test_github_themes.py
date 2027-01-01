@@ -74,15 +74,16 @@ class GitHubInstallTests(unittest.TestCase):
         home = self.root / "test home"
         home.mkdir(mode=0o700)
         tool = runpy.run_path(str(ROOT / "tools/assemble_grub_installer.py"))
-        hashes = (ROOT / "packaging/grub-v2.sha256").read_text().splitlines()
+        version = github.GRUB_RELEASE.rsplit("/", 1)[1]
+        hashes = (ROOT / "packaging" / (version + ".sha256")).read_text().splitlines()
         installer = self.root / "installer"
         installer.write_text(tool["assemble_pinned"](github.GRUB_RELEASE, hashes))
         fake = self.root / "curl"
-        fake.write_text("""#!/bin/sh
+        fake.write_text(f"""#!/bin/sh
 for dest do :; done
 case "$*" in
   *setup-grub.sh*) cp "$SETUP" "$dest" ;;
-  *grub-v2/get.sh*) cp "$INSTALLER" "$dest" ;;
+  *{version}/get.sh*) cp "$INSTALLER" "$dest" ;;
   *) exit 99 ;;
 esac
 """)
@@ -90,7 +91,7 @@ esac
         env = dict(HOME=str(home), PATH=f"{self.root}:/usr/bin:/bin",
                    SETUP=str(ROOT / "packaging/setup-grub.sh"), INSTALLER=str(installer))
         command = home / ".local/bin/bootloom-grub"
-        payload = home / ".local/lib/bootloom-grub/grub-v2.sh"
+        payload = home / ".local/lib/bootloom-grub" / (version + ".sh")
 
         def run(cmd, error=None, **settings):
             result = subprocess.run(["sh", "-c", cmd], capture_output=True, text=True,
@@ -116,8 +117,35 @@ esac
         run(setup, "differs")
         self.assertEqual(command.read_text(), "unrelated")
         command.unlink()
+        # Authentic unmodified grub-v2 wrapper upgrades safely while preserving grub-v2.sh.
+        v2_wrapper = (
+            "#!/bin/sh\nset -eu\n"
+            "digest=84ab07e7697d40af394b48ba1b9fa92908853487f9ded713724acdce5d06229b\n"
+            "umask 077\n"
+            "fail() { printf 'Bootloom: %s\\n' \"$*\" >&2; exit 1; }\n"
+            "for tool in mktemp sha256sum cp rm; do\n"
+            "    command -v \"$tool\" >/dev/null || fail \"Missing $tool. Install it and retry.\"\n"
+            "done\n"
+            "case ${HOME:-} in /*) ;; *) fail \"Set HOME to your absolute home directory.\" ;; esac\n"
+            "src=$HOME/.local/lib/bootloom-grub/grub-v2.sh\n"
+            "[ -f \"$src\" ] && [ ! -L \"$src\" ] || fail \"Missing or unsafe $src. Inspect it and run setup again.\"\n"
+            "tmp=$(mktemp -d /tmp/bootloom-grub.XXXXXXXX) || fail \"Check permissions and free space in /tmp.\"\n"
+            "trap 'rm -rf -- \"$tmp\"' EXIT\n"
+            "trap 'exit 130' INT HUP TERM\n"
+            "cp -- \"$src\" \"$tmp/get.sh\" || fail \"Cannot read $src. Check permissions and disk space.\"\n"
+            "printf '%s  %s\\n' \"$digest\" \"$tmp/get.sh\" | sha256sum -c - >/dev/null ||\n"
+            "    fail \"Installer checksum mismatch. Preserve the suspect file, move it aside and repeat trusted setup.\"\n"
+            "/bin/sh \"$tmp/get.sh\" \"$@\"\n"
+        )
+        v2_payload = payload.parent / "grub-v2.sh"
+        v2_payload.parent.mkdir(parents=True, exist_ok=True)
+        v2_payload.write_text("old-v2-payload\n")
+        v2_payload.chmod(0o600)
+        command.write_text(v2_wrapper)
+        command.chmod(0o700)
         self.assertIn("export PATH", run(setup))
         self.assertEqual(payload.read_bytes(), installer.read_bytes())
+        self.assertEqual(v2_payload.read_text(), "old-v2-payload\n")
         self.assertEqual(command.stat().st_mode & 0o777, 0o700)
         env["PATH"] = f"{command.parent}:" + env["PATH"]
         self.assertIn("No boot files changed", run(setup))
@@ -127,6 +155,37 @@ esac
         run(setup, "checksum mismatch")
         self.assertFalse((home / "ran").exists())
         self.assertFalse((home / ".profile").exists())
+
+    def test_release_guardrails(self):
+        import re
+        from bootloom import __version__
+        tag = github.GRUB_RELEASE.rsplit("/", 1)[1]
+        major = __version__.split(".")[0]
+        self.assertTrue(
+            tag == f"grub-v{major}" or tag == f"v{__version__}",
+            f"__version__={__version__!r} does not match release tag {tag!r}",
+        )
+        builder_src = (ROOT / "tools/build_grub_release.py").read_text(encoding="utf-8")
+        self.assertNotIn("tree/grub-v2/", builder_src)
+        js = (ROOT / "src/bootloom/studio.js").read_text(encoding="utf-8")
+        self.assertIn(github.GRUB_RELEASE + "/get.sh", js)
+        self.assertIn(github.LAUNCHER_SHA256, js)
+        tpg = runpy.run_path(str(ROOT / "tools/test_prebuilt_grub.py"))
+        system_tools = set(tpg["SYSTEM_TOOLS"])
+        get_in = (ROOT / "packaging/get.sh.in").read_text(encoding="utf-8")
+        m = re.search(r"for tool in ([^;]+); do", get_in)
+        self.assertIsNotNone(m)
+        checked_tools = set(m.group(1).split())
+        self.assertIn("basename", checked_tools)
+        self.assertTrue(checked_tools.issubset(system_tools), checked_tools - system_tools)
+        forbidden = re.compile(r"(?:^|[|;&\s(`])(?:tail|head|cut|readlink|realpath|python3?)\b")
+        for name in ("get.sh.in", "apply-grub.sh", "guard.sh", "recovery.sh"):
+            lines = (ROOT / "packaging" / name).read_text(encoding="utf-8").splitlines()
+            for lineno, line in enumerate(lines, 1):
+                stripped = line.lstrip()
+                if stripped.startswith("#") or "echo " in stripped or "fail " in stripped:
+                    continue
+                self.assertIsNone(forbidden.search(stripped), f"packaging/{name}:{lineno}: {line}")
 
     def test_launcher_rejects_failed_and_tampered_downloads(self):
         marker = self.root / "ran"
